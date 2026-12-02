@@ -91,8 +91,10 @@ export const logout = (req, res) => {
 
 export const me = (req, res) => {
 	try {
-		const token = req.cookies?.token;
-		const secret = process.env.JWT_SECRET;
+		const authorization = req.get('authorization') || '';
+		const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
+		const token = bearerMatch?.[1]?.trim() || req.cookies?.token;
+		const secret = normalizeEnvValue(process.env.JWT_SECRET);
 
 		if (!token || !secret) {
 			return res.status(200).json({ authenticated: false });

@@ -4,7 +4,7 @@ export const requireAuth = (req, res, next) => {
 	try {
 		const authorization = req.get('authorization') || '';
 		const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
-		const token = req.cookies?.token || bearerMatch?.[1]?.trim();
+		const token = bearerMatch?.[1]?.trim() || req.cookies?.token;
 
 		if (!token) {
 			return res.status(401).json({ success: false, message: 'Unauthorized' });
