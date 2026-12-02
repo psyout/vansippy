@@ -99,7 +99,7 @@ async function handle(req, res) {
         '# VanSippy: Vancouver happy hour finder', '',
         'Explore Vancouver bars, pubs and restaurants with happy hour food and drink specials. Search by venue or neighbourhood, browse the map and check the listed offers and hours. Confirm current details with the venue before visiting.', '',
         ...(venues.length ? ['## Venues', '', ...venues.map((venue) => `- ${cleanText(venue.name)}${venue.neighbourhoods ? ` — ${cleanText(venue.neighbourhoods)}` : ''}${venue.address ? `; ${cleanText(venue.address)}` : ''}`), ''] : []),
-        '## Site information', '', `- [About](${SITE}/about)`, `- [Contact](${SITE}/contact)`, `- [Terms](${SITE}/terms)`,
+        '## Site information', '', `- [About](${SITE}/about)`, `- [Contact](${SITE}/contact)`, `- [Terms](${SITE}/terms)`, '- Email: [cheers@vansippy.com](mailto:cheers@vansippy.com)',
       ].join('\n');
       return send(res, 200, markdown, 'text/markdown', common);
     }
