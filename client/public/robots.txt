@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /add-location
+Disallow: /edit-business/
+Disallow: /business-login
+Disallow: /business/
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+Sitemap: https://vansippy.com/sitemap.xml

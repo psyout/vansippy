@@ -17,6 +17,11 @@ function Footer() {
 				{'  in Vancouver, BC '}
 				{new Date().getFullYear()}
 			</Typography>
+			<nav aria-label='Site information'>
+				<a href='/about'>About</a>{' · '}
+				<a href='/contact'>Contact</a>{' · '}
+				<a href='/terms'>Terms</a>
+			</nav>
 		</footer>
 	);
 }
