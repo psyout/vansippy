@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Location from '../models/locations.model.js';
 import MenuMonitor from '../models/menuMonitor.model.js';
 import MenuListingAudit from '../models/menuListingAudit.model.js';
+import MenuSourceDiscovery from '../models/menuSourceDiscovery.model.js';
 import { requireAuth, requireAdmin } from '../middleware/requireAuth.js';
 import { assertPublicHttpUrl } from '../services/menu-monitor/fetchSource.js';
 
@@ -11,10 +12,13 @@ router.use(requireAuth, requireAdmin);
 
 router.get('/', async (req, res, next) => {
 	try {
-		const [monitors, totalLocations] = await Promise.all([
+		const [monitors, locations, discoveries] = await Promise.all([
 			MenuMonitor.find().populate('location', 'name address').sort({ createdAt: -1 }).lean(),
-			Location.countDocuments(),
+			Location.find().select('name website').sort({ name: 1 }).lean(),
+			MenuSourceDiscovery.find().lean(),
 		]);
+		const monitoredLocations = new Set(monitors.filter((monitor) => monitor.active).map((monitor) => String(monitor.location?._id || monitor.location)));
+		const discoveryByLocation = new Map(discoveries.map((discovery) => [String(discovery.location), discovery]));
 		const ids = monitors.map((monitor) => monitor._id);
 		const audits = ids.length ? await MenuListingAudit.aggregate([
 			{ $match: { monitor: { $in: ids } } },
@@ -23,7 +27,18 @@ router.get('/', async (req, res, next) => {
 		]) : [];
 		const latestByMonitor = new Map(audits.map(({ _id, latest }) => [String(_id), latest]));
 		res.json({ success: true, data: {
-			totalLocations,
+			totalLocations: locations.length,
+			unmonitored: locations.filter((location) => !monitoredLocations.has(String(location._id))).map((location) => {
+				const discovery = discoveryByLocation.get(String(location._id));
+				return {
+					id: String(location._id),
+					name: location.name,
+					website: location.website || '',
+					status: discovery?.website === location.website ? discovery.status : 'awaiting_discovery',
+					reason: discovery?.website === location.website ? discovery.reason : '',
+					lastAttemptAt: discovery?.website === location.website ? discovery.lastAttemptAt : null,
+				};
+			}),
 			monitors: monitors.map((monitor) => ({
 				id: String(monitor._id),
 				locationId: String(monitor.location?._id || monitor.location),

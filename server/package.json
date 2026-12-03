@@ -11,6 +11,7 @@
 		"menu:probe": "node scripts/probeMenu.js",
 		"menu:scan": "node scripts/scanMenus.js",
 		"menu:audits": "node scripts/listMenuAudits.js",
+		"menu:discover": "node scripts/discoverMenus.js",
 		"test:menu": "node --test tests/menu-monitor/*.test.js"
 	},
 	"type": "module",

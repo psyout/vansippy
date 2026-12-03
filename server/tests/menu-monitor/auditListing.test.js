@@ -27,6 +27,7 @@ test('keeps supported source evidence and rejects invented source evidence', asy
 			{ type: 'hours_mismatch', listing_value: '5–7 pm', source_value: '5–6 pm', source_evidence: 'Daily from 5pm - 6pm', confidence: 0.99 },
 			{ type: 'price_mismatch', listing_value: '$6', source_value: '$6.50', source_evidence: 'Carnitas Taco $6.50', confidence: 0.99 },
 			{ type: 'price_mismatch', listing_value: '$6', source_value: '$8', source_evidence: 'Invented item $8', confidence: 0.99 },
+			{ type: 'item_missing_from_source', listing_value: 'Chips $5', source_value: '', source_evidence: '', confidence: 0.99 },
 		] }) }] }] }),
 	});
 	try {

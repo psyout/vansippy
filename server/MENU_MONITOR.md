@@ -2,11 +2,15 @@
 
 The monitor stores proposed menu changes and listing discrepancies separately from the live `Location.hours`, `Location.food`, `Location.drinks`, and `Location.specials` fields. A scan never edits published location data.
 
+The daily scan also checks up to eight businesses without a monitor. It follows clearly labeled happy-hour links from each saved `Location.website`, reads text or visual menus, and enrolls sources only when priced happy-hour items and explicit hours are found. Broken, ambiguous, duplicate, and third-party links are recorded in `MenuSourceDiscovery` and shown in the admin dashboard. Failed discoveries are retried after seven days or when the saved website changes.
+
 ## Supported sources
 
 - HTML menus
 - Direct or redirected PDFs
 - Menu pages containing menu images
+
+PDF files and menu images are sent to the vision-capable model for visual reading. On pages with several PDFs or images, happy-hour assets and the linked page section are preferred.
 
 The fetcher rejects non-HTTP URLs, credentials in URLs, private-network destinations, excessive redirects, unsupported file types, downloads over the configured limit, and slow responses.
 
@@ -16,7 +20,15 @@ Copy the menu-monitor variables from `.env.example` into `.env`. Do not commit r
 
 ## Add a monitor
 
-Use an existing MongoDB location ID:
+Automatic discovery runs during the daily scan. To trigger discovery manually:
+
+```bash
+npm run menu:discover -- --limit 100
+```
+
+The `/admin` Menu Monitoring page shows coverage and source-discovery reasons. An administrator can add a source override there for a business whose saved website is broken or unclear.
+
+For CLI overrides, use an existing MongoDB location ID:
 
 ```bash
 npm run menu:add -- LOCATION_ID "https://restaurant.example/menu" "Happy Hour"

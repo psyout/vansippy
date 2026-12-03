@@ -86,6 +86,7 @@ export const compareListingToSource = async ({ listing, snapshot }) => {
 	const issues = parsed.issues
 		.filter((issue) => issue.confidence >= 0.75)
 		.filter((issue) => issue.type === 'item_missing_from_source' || evidence.has(issue.source_evidence))
+		.filter((issue) => snapshot.items.length >= 5 || issue.type !== 'item_missing_from_source')
 		.map((issue) => ({
 			type: issue.type,
 			listingValue: issue.listing_value.trim(),
@@ -110,6 +111,9 @@ export const auditListing = async ({ monitor, location, snapshot }) => {
 			{ upsert: true, new: true, runValidators: true },
 		);
 		fresh = true;
+	}
+	if (snapshot.items.length < 5) {
+		audit.issues = audit.issues.filter((issue) => issue.type !== 'item_missing_from_source');
 	}
 	audit.lastCheckedAt = new Date();
 	await audit.save();
