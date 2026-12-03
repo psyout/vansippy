@@ -126,8 +126,20 @@ If the hosting platform alters the `$` characters in bcrypt hashes, Base64-encod
 the complete hash and store it in `ADMIN_PASSWORD_HASH_B64` instead. When that
 variable is configured, it takes precedence over `ADMIN_PASSWORD_HASH`.
 
-For Postman, a successful `POST /api/auth/login` response includes a `token`.
-Send it on protected requests with `Authorization: Bearer <token>`.
+For Postman, first send `POST /api/auth/login` with a JSON body containing the
+admin `email` and `password`. Copy the `token` from the successful response. On
+create, update, and delete requests, select **Authorization → Bearer Token** and
+paste that token. A token is valid for seven days.
+
+`PUT /api/locations/:id` accepts partial updates, so editing only a menu does not
+require resending the complete business. For example:
+
+```json
+{
+  "food": { "Oysters of the day": "$2.00 each" },
+  "drinks": { "House lager (16oz)": "$7.50" }
+}
+```
 
 ## 🚀 Usage
 

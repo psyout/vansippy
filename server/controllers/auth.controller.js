@@ -1,25 +1,13 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { normalizeEnvValue } from '../utils/env.js';
 
 const safeStringEqual = (left, right) => {
 	const leftBuffer = Buffer.from(String(left));
 	const rightBuffer = Buffer.from(String(right));
 	if (leftBuffer.length !== rightBuffer.length) return false;
 	return crypto.timingSafeEqual(leftBuffer, rightBuffer);
-};
-
-const normalizeEnvValue = (value) => {
-	const normalized = value?.trim();
-	if (!normalized) return '';
-
-	const first = normalized[0];
-	const last = normalized[normalized.length - 1];
-	if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
-		return normalized.slice(1, -1).trim();
-	}
-
-	return normalized;
 };
 
 const getAdminPasswordHash = () => {
@@ -91,8 +79,10 @@ export const logout = (req, res) => {
 
 export const me = (req, res) => {
 	try {
-		const token = req.cookies?.token;
-		const secret = process.env.JWT_SECRET;
+		const authorization = req.get('authorization') || '';
+		const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
+		const token = bearerMatch?.[1]?.trim() || req.cookies?.token;
+		const secret = normalizeEnvValue(process.env.JWT_SECRET);
 
 		if (!token || !secret) {
 			return res.status(200).json({ authenticated: false });

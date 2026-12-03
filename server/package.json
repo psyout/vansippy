@@ -5,7 +5,12 @@
 	"scripts": {
 		"dev": "nodemon server.js",
 		"start": "node server.js",
-		"migrate:images": "node scripts/migrateLegacyImages.js"
+		"migrate:images": "node scripts/migrateLegacyImages.js",
+		"menu:add": "node scripts/addMenuMonitor.js",
+		"menu:inspect": "node scripts/inspectMenu.js",
+		"menu:probe": "node scripts/probeMenu.js",
+		"menu:scan": "node scripts/scanMenus.js",
+		"test:menu": "node --test tests/menu-monitor/*.test.js"
 	},
 	"type": "module",
 	"keywords": [],
@@ -14,6 +19,7 @@
 	"description": "Backend server for Vansippy application",
 	"dependencies": {
 		"bcryptjs": "^3.0.2",
+		"cheerio": "^1.1.2",
 		"cloudinary": "^2.10.1",
 		"cookie-parser": "^1.4.7",
 		"cors": "^2.8.5",
@@ -22,8 +28,9 @@
 		"express-rate-limit": "^8.5.2",
 		"helmet": "^8.1.0",
 		"jsonwebtoken": "^9.0.2",
-		"mongoose": "^8.13.2",
-		"multer": "^1.4.5-lts.2"
+		"mongoose": "^8.24.4",
+		"multer": "^1.4.5-lts.2",
+		"nodemailer": "^10.0.10"
 	},
 	"devDependencies": {
 		"nodemon": "^3.1.9"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Admin.scss';
+import { authenticatedFetch } from '../../utils/auth';
 
 function Admin() {
 	const [businesses, setBusinesses] = useState([]);
@@ -13,9 +14,7 @@ function Admin() {
 
 	const fetchBusinesses = async () => {
 		try {
-			const response = await fetch(`${process.env.REACT_APP_SERVER_URL}/api/locations`, {
-				credentials: 'include',
-			});
+			const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/locations`);
 			const result = await response.json();
 			setBusinesses(result.data || []);
 		} catch (error) {
@@ -32,10 +31,10 @@ function Admin() {
 	const handleDeleteBusiness = async (businessId) => {
 		if (window.confirm('Are you sure you want to delete this business?')) {
 			try {
-				await fetch(`${process.env.REACT_APP_SERVER_URL}/api/locations/${businessId}`, {
+				const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/locations/${businessId}`, {
 					method: 'DELETE',
-					credentials: 'include',
 				});
+				if (!response.ok) throw new Error('Unable to delete business');
 				fetchBusinesses(); // Refresh list
 			} catch (error) {
 				console.error('Error deleting business:', error);

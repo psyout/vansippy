@@ -1,0 +1,16 @@
+# VanSippy
+
+> VanSippy helps people find happy hour offers at Vancouver bars, pubs and restaurants.
+
+Venue information can change. Confirm hours, menus and prices with each venue before visiting.
+
+## Main pages
+
+- [Home and happy hour finder](https://vansippy.com/): Search the map and browse venues.
+- [About VanSippy](https://vansippy.com/about): What the website does.
+- [Contact](https://vansippy.com/contact): How to reach the project maintainer.
+- [Terms](https://vansippy.com/terms): Use of venue information.
+
+## Lightweight version
+
+- [Homepage in Markdown](https://vansippy.com/index.md): A concise, text-only description.

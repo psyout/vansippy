@@ -30,7 +30,7 @@ router.get("/", getLocations);
 router.get("/:id", getLocationById);
 
 // Router to Add Location
-router.post("/", requireAuth, addLocation);
+router.post("/", requireAuth, requireAdmin, addLocation);
 
 router.post("/:id/images/signature", requireAuth, requireAdmin, createImageUploadSignature);
 router.post("/:id/images", requireAuth, requireAdmin, saveUploadedImage);
@@ -42,9 +42,9 @@ router.put("/:id/google-place", requireAuth, requireAdmin, verifyGooglePlace);
 router.get("/:id/google-place/photos", requireAuth, requireAdmin, getGooglePlacePhotos);
 
 // Router to Update Location
-router.put("/:id", requireAuth, updateLocation);
+router.put("/:id", requireAuth, requireAdmin, updateLocation);
 
 // Router to Delete Location
-router.delete("/:id", requireAuth, deleteLocation);
+router.delete("/:id", requireAuth, requireAdmin, deleteLocation);
 
 export default router;

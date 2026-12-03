@@ -1,0 +1,46 @@
+import nodemailer from 'nodemailer';
+
+const priceText = (item) =>
+	(item?.prices || []).map((price) => `${price.label ? `${price.label}: ` : ''}$${Number(price.amount).toFixed(2)}`).join(', ') || 'no price';
+
+const changeLine = (change) => {
+	const before = change.oldItem ? `${change.oldItem.name} (${priceText(change.oldItem)})` : 'none';
+	const after = change.newItem ? `${change.newItem.name} (${priceText(change.newItem)})` : 'none';
+	return `• ${change.type.replaceAll('_', ' ')}: ${before} → ${after} [${Math.round(change.confidence * 100)}% confidence]`;
+};
+
+export const sendChangeAlert = async ({ businessName, sourceUrl, changes }) => {
+	if (!changes.length) return { sent: false, reason: 'no_changes' };
+	const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'MENU_ALERT_EMAIL'];
+	const missing = required.filter((name) => !process.env[name]);
+	if (missing.length) {
+		console.warn(`Email alert skipped; missing ${missing.join(', ')}`);
+		return { sent: false, reason: 'not_configured' };
+	}
+
+	const transporter = nodemailer.createTransport({
+		host: process.env.SMTP_HOST,
+		port: Number(process.env.SMTP_PORT || 587),
+		secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true',
+		auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
+	});
+
+	const text = [
+		`${changes.length} proposed menu change(s) detected for ${businessName}.`,
+		'',
+		...changes.map(changeLine),
+		'',
+		`Source: ${sourceUrl}`,
+		'',
+		'No live menu data was changed. Review these proposals in the admin workflow.',
+	].join('\n');
+
+	await transporter.sendMail({
+		from: process.env.SMTP_FROM || process.env.SMTP_USER,
+		to: process.env.MENU_ALERT_EMAIL,
+		subject: `[VanSippy] ${changes.length} proposed menu change(s): ${businessName}`,
+		text,
+	});
+
+	return { sent: true };
+};

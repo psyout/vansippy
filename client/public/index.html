@@ -4,7 +4,6 @@
 		<meta charset="utf-8" />
 		<link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
 		<link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta
 			name="description"
@@ -12,13 +11,29 @@
 		<meta
 			name="keywords"
 			content="restaurants, bars, cafes, local food, Vancouver, dining, food map" />
-		<meta name="author" content="YourAppName" />
+		<meta name="author" content="VanSippy" />
+		<link rel="canonical" href="https://vansippy.com/" />
+		<link rel="describedby" href="https://vansippy.com/llms.txt" type="text/plain" />
+		<link rel="alternate" href="https://vansippy.com/index.md" type="text/markdown" />
 		<meta property="og:title" content="Discover the best hour in Vansippy" />
 		<meta property="og:description" content="Where every hour is happy" />
 		<meta property="og:url" content="https://vansippy.com" />
 		<title>Vansippy | Happy Hour Finder</title>
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://vansippy.com/#organization","name":"VanSippy","url":"https://vansippy.com/","description":"A Vancouver happy hour discovery website.","email":"cheers@vansippy.com","sameAs":["https://github.com/psyout/vansippy"],"contactPoint":{"@type":"ContactPoint","contactType":"general inquiries","email":"cheers@vansippy.com","url":"https://vansippy.com/contact"}},{"@type":"WebSite","@id":"https://vansippy.com/#website","name":"VanSippy","url":"https://vansippy.com/","publisher":{"@id":"https://vansippy.com/#organization"}},{"@type":"WebPage","@id":"https://vansippy.com/#webpage","url":"https://vansippy.com/","name":"VanSippy | Happy Hour Finder","description":"Find Vancouver bars, pubs and restaurants with happy hour food and drink specials.","isPartOf":{"@id":"https://vansippy.com/#website"}}]}</script>
+		<style>
+			body { margin: 0; }
+			#startup-shell { min-height: 100vh; background: #f7f8f9; font-family: Arial, sans-serif; color: #2b2840; }
+			#startup-shell header { display: flex; align-items: center; min-height: 68px; padding: 0 24px; background: #fff; box-shadow: 0 5px 10px #0002; box-sizing: border-box; }
+			#startup-shell strong { font-family: Georgia, serif; font-size: 24px; }
+			#startup-shell header span { margin-left: 8px; font-size: 15px; }
+			#startup-shell main { padding: 32px 24px; }
+			#startup-shell .loading-card { width: min(100%, 42rem); height: 14rem; border-radius: 12px; background: #e9ebee; }
+			#startup-shell .loading-label { margin: 18px 0; font-size: 14px; }
+			@media (max-width: 767px) { #startup-shell header { min-height: 62px; } #startup-shell strong { font-size: 21px; } #startup-shell header span { font-size: 12px; } }
+		</style>
 	</head>
 	<body>
-		<div id="root"></div>
+		<div id="root"><div id="startup-shell" role="status" aria-label="Loading VanSippy"><header><strong>VanSippy</strong><span>| Happy Hour Finder</span></header><main><p class="loading-label">Finding happy hours near you...</p><div class="loading-card" aria-hidden="true"></div></main></div></div>
+		<noscript><style>#startup-shell { display: none; }</style><main><h1>VanSippy: Vancouver happy hour finder</h1><p>Explore Vancouver bars, pubs and restaurants with happy hour food and drink specials. Search by venue or neighbourhood, browse the map, and check each venue’s listed offers and hours. Confirm current prices and times with the venue before visiting.</p><p>Questions or listing corrections? <a href="mailto:cheers@vansippy.com">Email VanSippy</a>.</p><nav aria-label="Site information"><a href="/about">About VanSippy</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms</a></nav><!-- VENUE_LIST --></main></noscript>
 	</body>
 </html>

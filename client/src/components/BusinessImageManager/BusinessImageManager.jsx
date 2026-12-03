@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCloudinaryThumbnail } from '../../utils/getBusinessImage';
+import { authenticatedFetch } from '../../utils/auth';
 import './BusinessImageManager.scss';
 
 const MAX_IMAGES = 10;
@@ -33,9 +34,8 @@ function BusinessImageManager({ business, onImagesChange }) {
 	};
 
 	const serverRequest = async (path, options = {}) => {
-		const response = await fetch(`${process.env.REACT_APP_SERVER_URL}${path}`, {
+		const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}${path}`, {
 			...options,
-			credentials: 'include',
 			headers: {
 				...(options.body ? { 'Content-Type': 'application/json' } : {}),
 				...options.headers,

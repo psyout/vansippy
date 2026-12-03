@@ -3,7 +3,8 @@
   RewriteBase /
   RewriteRule ^index\.html$ - [L]
 
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
+  RewriteRule ^(admin|add-location|business-login)/?$ /index.html [L]
+  RewriteRule ^(edit-business/[^/]+|business/[^/]+(/edit)?)/?$ /index.html [L]
+  RewriteRule ^(about|contact|terms)/?$ /$1.html [L]
 </IfModule>
+ErrorDocument 404 /404.html

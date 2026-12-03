@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.vansippy/happy-hour",
+  "version": "1.0.0",
+  "title": "VanSippy Happy Hour",
+  "description": "Read VanSippy's Vancouver happy hour guide and site information.",
+  "websiteUrl": "https://vansippy.com/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://vansippy.com/mcp",
+      "supportedProtocolVersions": ["2025-06-18"]
+    }
+  ]
+}

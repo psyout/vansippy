@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './AddLocation.scss';
 import { BUSINESS_CATEGORIES, normalizeBusinessCategory } from '../../constants/businessOptions';
+import { getAuthHeaders } from '../../utils/auth';
 
 function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, onSuccess }) {
 	const navigate = useNavigate();
@@ -142,14 +143,14 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 			if (editMode) {
 				// Update existing business
 				await axios.put(`${process.env.REACT_APP_SERVER_URL}/api/locations/${existingBusiness._id || existingBusiness.id}`, locationData, {
-					headers: { 'Content-Type': 'application/json' },
+					headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
 					withCredentials: true,
 				});
 				alert('Location updated successfully!');
 			} else {
 				// Create new business
 				await axios.post(`${process.env.REACT_APP_SERVER_URL}/api/locations`, locationData, {
-					headers: { 'Content-Type': 'application/json' },
+					headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
 					withCredentials: true,
 				});
 				alert('Location added successfully!');
@@ -176,7 +177,13 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 			}
 		} catch (error) {
 			console.error(`Error ${editMode ? 'updating' : 'adding'} location:`, error);
-			alert(`Error ${editMode ? 'updating' : 'adding'} location. Please try again.`);
+			if (error.response?.status === 401) {
+				alert('Your admin session expired. Please sign in again.');
+				navigate('/business-login');
+				return;
+			}
+			const message = error.response?.data?.message || `Unable to ${editMode ? 'update' : 'add'} this business.`;
+			alert(message);
 		}
 	};
 

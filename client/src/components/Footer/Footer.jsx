@@ -5,6 +5,17 @@ import './Footer.scss';
 function Footer() {
 	return (
 		<footer className='footer'>
+			<nav
+				className='footer__nav'
+				aria-label='Site information'>
+				<a href='/about'>About</a>
+				{' · '}
+				<a href='/contact'>Contact</a>
+				{' · '}
+				<a href='/terms'>Terms</a>
+				{' · '}
+				<a href='mailto:cheers@vansippy.com'>cheers@vansippy.com</a>
+			</nav>
 			<Typography variant='body2'>
 				{'© Made by '}
 				<Link

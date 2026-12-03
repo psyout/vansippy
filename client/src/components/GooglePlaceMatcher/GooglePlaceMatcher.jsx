@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './GooglePlaceMatcher.scss';
+import { authenticatedFetch } from '../../utils/auth';
 
 const getResponseBody = async (response) => {
 	const body = await response.json().catch(() => ({}));
@@ -17,9 +18,8 @@ function GooglePlaceMatcher({ business, onMatchChange }) {
 	const [error, setError] = useState('');
 
 	const serverRequest = async (path, options = {}) => {
-		const response = await fetch(`${process.env.REACT_APP_SERVER_URL}${path}`, {
+		const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}${path}`, {
 			...options,
-			credentials: 'include',
 			headers: {
 				...(options.body ? { 'Content-Type': 'application/json' } : {}),
 				...options.headers,

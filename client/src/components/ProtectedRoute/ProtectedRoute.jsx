@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
+import { authenticatedFetch, clearAuthToken } from '../../utils/auth';
 
 function ProtectedRoute({ children }) {
+	const location = useLocation();
 	const [status, setStatus] = useState({ loading: true, authenticated: false });
 
 	useEffect(() => {
@@ -9,12 +11,11 @@ function ProtectedRoute({ children }) {
 
 		const check = async () => {
 			try {
-				const response = await fetch(`${process.env.REACT_APP_SERVER_URL}/api/auth/me`, {
-					credentials: 'include',
-				});
+				const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/auth/me`);
 				const data = await response.json();
 
 				if (!mounted) return;
+				if (!data?.authenticated) clearAuthToken();
 				setStatus({ loading: false, authenticated: Boolean(data?.authenticated) });
 			} catch (e) {
 				if (!mounted) return;
@@ -30,7 +31,7 @@ function ProtectedRoute({ children }) {
 	}, []);
 
 	if (status.loading) return <div>Loading...</div>;
-	if (!status.authenticated) return <Navigate to='/business-login' replace />;
+	if (!status.authenticated) return <Navigate to='/business-login' state={{ from: location }} replace />;
 	return children;
 }
 

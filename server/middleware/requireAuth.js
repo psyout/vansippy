@@ -1,16 +1,21 @@
 import jwt from 'jsonwebtoken';
+import { normalizeEnvValue } from '../utils/env.js';
 
 export const requireAuth = (req, res, next) => {
 	try {
 		const authorization = req.get('authorization') || '';
 		const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
-		const token = req.cookies?.token || bearerMatch?.[1]?.trim();
+		const token = bearerMatch?.[1]?.trim() || req.cookies?.token;
 
 		if (!token) {
-			return res.status(401).json({ success: false, message: 'Unauthorized' });
+			res.set('WWW-Authenticate', 'Bearer');
+			return res.status(401).json({
+				success: false,
+				message: 'Authentication required. Log in at POST /api/auth/login, then send the returned token as a Bearer token.',
+			});
 		}
 
-		const secret = process.env.JWT_SECRET;
+		const secret = normalizeEnvValue(process.env.JWT_SECRET);
 		if (!secret) {
 			return res.status(500).json({ success: false, message: 'Server misconfigured' });
 		}
@@ -19,7 +24,8 @@ export const requireAuth = (req, res, next) => {
 		req.user = decoded;
 		return next();
 	} catch (error) {
-		return res.status(401).json({ success: false, message: 'Unauthorized' });
+		res.set('WWW-Authenticate', 'Bearer error="invalid_token"');
+		return res.status(401).json({ success: false, message: 'Your login token is invalid or expired. Please log in again.' });
 	}
 };
 

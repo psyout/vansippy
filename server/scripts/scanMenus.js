@@ -1,0 +1,35 @@
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import { connectDB } from '../config/db.js';
+import MenuMonitor from '../models/menuMonitor.model.js';
+import { runMonitor } from '../services/menu-monitor/runMonitor.js';
+
+dotenv.config();
+
+const monitorId = process.argv.includes('--monitor') ? process.argv[process.argv.indexOf('--monitor') + 1] : null;
+
+try {
+	await connectDB();
+	const query = { active: true };
+	if (monitorId) query._id = monitorId;
+	const monitors = await MenuMonitor.find(query).populate('location');
+
+	if (!monitors.length) {
+		console.log('No active menu monitors found.');
+	} else {
+		for (const monitor of monitors) {
+			try {
+				const result = await runMonitor(monitor);
+				console.log(JSON.stringify(result));
+			} catch (error) {
+				console.error(JSON.stringify({ monitorId: monitor.id, status: 'failed', error: error.message }));
+				process.exitCode = 1;
+			}
+		}
+	}
+} catch (error) {
+	console.error(error.message);
+	process.exitCode = 1;
+} finally {
+	await mongoose.disconnect();
+}
