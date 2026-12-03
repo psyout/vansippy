@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './AddLocation.scss';
@@ -7,6 +7,7 @@ import { getAuthHeaders } from '../../utils/auth';
 
 function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, onSuccess }) {
 	const navigate = useNavigate();
+	const initialForm = useRef(null);
 	const [name, setName] = useState('');
 	const [address, setAddress] = useState('');
 	const [city, setCity] = useState('');
@@ -24,54 +25,63 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 	// Populate form with existing business data when in edit mode
 	useEffect(() => {
 		if (editMode && existingBusiness) {
-			setName(existingBusiness.name || '');
-			setAddress(existingBusiness.address || '');
-			setCity(existingBusiness.city || '');
-			setProvince(existingBusiness.province || '');
-			setPostalCode(existingBusiness.postal_code || '');
-			setCoordinates({
-				lng: existingBusiness.coordinates?.[0] || '',
-				lat: existingBusiness.coordinates?.[1] || '',
-			});
-			setContactNumber(existingBusiness.contact_number || '');
-			setWebsite(existingBusiness.website || '');
-			setCategory(normalizeBusinessCategory(existingBusiness.category || ''));
-			setNeighbourhood(existingBusiness.neighbourhoods || '');
+			const businessId = existingBusiness._id || existingBusiness.id;
+			if (initialForm.current?.businessId === businessId) return;
 
-			// Handle hours - convert from object to array format
-			if (existingBusiness.hours) {
-				const hoursArray = Object.entries(existingBusiness.hours).map(([days, time]) => {
-					const [from, to] = time.split(' - ');
-					return { days, from: from || '', to: to || '' };
-				});
-				setHours(hoursArray.length > 0 ? hoursArray : [{ days: '', from: '', to: '' }]);
-			}
+			const form = {
+				businessId,
+				name: existingBusiness.name || '',
+				address: existingBusiness.address || '',
+				city: existingBusiness.city || '',
+				province: existingBusiness.province || '',
+				postalCode: existingBusiness.postal_code || '',
+				coordinates: {
+					lng: existingBusiness.coordinates?.[0] ?? '',
+					lat: existingBusiness.coordinates?.[1] ?? '',
+				},
+				contactNumber: existingBusiness.contact_number || '',
+				website: existingBusiness.website || '',
+				category: normalizeBusinessCategory(existingBusiness.category || ''),
+				neighbourhoods: existingBusiness.neighbourhoods || '',
+				hours: Object.entries(existingBusiness.hours || {}).map(([days, time]) => {
+					const [from = '', to = ''] = String(time ?? '').split(/\s+[-–—]\s+|\s+to\s+/i);
+					return { days, from, to };
+				}),
+				menuDrinks: Object.entries(existingBusiness.drinks || {}).map(([itemName, value]) => ({
+					name: itemName,
+					price: value && typeof value === 'object' ? String(value.price ?? '') : String(value ?? ''),
+					originalValue: value,
+				})),
+				menuFood: Object.entries(existingBusiness.food || {}).map(([itemName, value]) => ({
+					name: itemName,
+					price: value && typeof value === 'object' ? String(value.price ?? '') : String(value ?? ''),
+					originalValue: value,
+				})),
+			};
+			if (!form.hours.length) form.hours = [{ days: '', from: '', to: '' }];
+			if (!form.menuDrinks.length) form.menuDrinks = [{ name: '', price: '' }];
+			if (!form.menuFood.length) form.menuFood = [{ name: '', price: '' }];
 
-			// Handle drinks menu
-			if (existingBusiness.drinks) {
-				const drinksArray = Object.entries(existingBusiness.drinks).map(([name, price]) => ({
-					name,
-					price: price.toString(),
-				}));
-				setMenuDrinks(drinksArray.length > 0 ? drinksArray : [{ name: '', price: '' }]);
-			}
-
-			// Handle food menu
-			if (existingBusiness.food) {
-				const foodArray = Object.entries(existingBusiness.food).map(([name, price]) => ({
-					name,
-					price: price.toString(),
-				}));
-				setMenuFood(foodArray.length > 0 ? foodArray : [{ name: '', price: '' }]);
-			}
+			initialForm.current = form;
+			setName(form.name);
+			setAddress(form.address);
+			setCity(form.city);
+			setProvince(form.province);
+			setPostalCode(form.postalCode);
+			setCoordinates(form.coordinates);
+			setContactNumber(form.contactNumber);
+			setWebsite(form.website);
+			setCategory(form.category);
+			setNeighbourhood(form.neighbourhoods);
+			setHours(form.hours);
+			setMenuDrinks(form.menuDrinks);
+			setMenuFood(form.menuFood);
 		}
 	}, [editMode, existingBusiness]);
 
 	// Handle changes for hours
 	const handleHoursChange = (index, field, value) => {
-		const updatedHours = [...hours];
-		updatedHours[index][field] = value;
-		setHours(updatedHours);
+		setHours((current) => current.map((hour, row) => row === index ? { ...hour, [field]: value } : hour));
 	};
 
 	const addHours = () => {
@@ -84,14 +94,10 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 
 	// Handle changes for menu items
 	const handleMenuChange = (menu, setMenu, index, field, value) => {
-		const updatedMenu = [...menu];
-		if (field === 'price') {
-			// Ensure the price always starts with a '$'
-			updatedMenu[index][field] = value.startsWith('$') ? value : `$${value}`;
-		} else {
-			updatedMenu[index][field] = value;
-		}
-		setMenu(updatedMenu);
+		setMenu(menu.map((item, row) => row === index ? {
+			...item,
+			[field]: field === 'price' && value && !value.startsWith('$') ? `$${value}` : value,
+		} : item));
 	};
 
 	const addMenuItem = (menu, setMenu) => {
@@ -104,6 +110,28 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
+		const currentForm = {
+			name, address, city, province, postalCode, coordinates, contactNumber,
+			website, neighbourhoods, category, hours, menuDrinks, menuFood,
+		};
+		const hasChanged = (field) => JSON.stringify(currentForm[field]) !== JSON.stringify(initialForm.current?.[field]);
+		if (editMode && hasChanged('hours') && hours.some((hour) => !hour.days || !hour.from || !hour.to)) {
+			alert('Complete every hours row before updating the business.');
+			return;
+		}
+		const serializeMenu = (items) => items.reduce((acc, item) => {
+			if (!item.name) return acc;
+			const original = item.originalValue;
+			const originalPrice = original && typeof original === 'object' ? String(original.price ?? '') : String(original ?? '');
+			if (original !== undefined && item.price === originalPrice) {
+				acc[item.name] = original;
+			} else if (original && typeof original === 'object' && !Array.isArray(original)) {
+				acc[item.name] = { ...original, price: item.price };
+			} else if (item.price) {
+				acc[item.name] = item.price;
+			}
+			return acc;
+		}, {});
 		// Convert form data to match server API format
 		const locationData = {
 			name,
@@ -124,25 +152,30 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 				return acc;
 			}, {}),
 			// Convert drinks array back to object format
-			drinks: menuDrinks.reduce((acc, drink) => {
-				if (drink.name && drink.price) {
-					acc[drink.name] = drink.price;
-				}
-				return acc;
-			}, {}),
+			drinks: serializeMenu(menuDrinks),
 			// Convert food array back to object format
-			food: menuFood.reduce((acc, food) => {
-				if (food.name && food.price) {
-					acc[food.name] = food.price;
-				}
-				return acc;
-			}, {}),
+			food: serializeMenu(menuFood),
 		};
+		const apiFields = {
+			name: 'name', address: 'address', city: 'city', province: 'province',
+			postalCode: 'postal_code', coordinates: 'coordinates', contactNumber: 'contact_number',
+			website: 'website', neighbourhoods: 'neighbourhoods', category: 'category',
+			hours: 'hours', menuDrinks: 'drinks', menuFood: 'food',
+		};
+		const updates = editMode
+			? Object.fromEntries(Object.entries(apiFields)
+				.filter(([formField]) => hasChanged(formField))
+				.map(([, apiField]) => [apiField, locationData[apiField]]))
+			: locationData;
 
 		try {
 			if (editMode) {
+				if (Object.keys(updates).length === 0) {
+					alert('No business details changed. Image changes are saved automatically.');
+					return;
+				}
 				// Update existing business
-				await axios.put(`${process.env.REACT_APP_SERVER_URL}/api/locations/${existingBusiness._id || existingBusiness.id}`, locationData, {
+				await axios.put(`${process.env.REACT_APP_SERVER_URL}/api/locations/${existingBusiness._id || existingBusiness.id}`, updates, {
 					headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
 					withCredentials: true,
 				});
@@ -196,7 +229,7 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 			<header className='add-location-header'>
 				<div className='header-content'>
 					<h1>{mode === 'edit' ? 'Edit Business' : 'Add New Business'}</h1>
-					<p className='add-location-subtitle'>{mode === 'edit' ? 'Update business information' : 'Add a new business to Vansippy'}</p>
+					<p className='add-location-subtitle'>{mode === 'edit' ? 'Update business information. Image changes save automatically.' : 'Add a new business to Vansippy'}</p>
 				</div>
 				{mode === 'add' && (
 					<div className='header-actions'>
@@ -323,7 +356,7 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 							type='number'
 							placeholder='Longitude'
 							className='form-input'
-							value={coordinates.lng || ''}
+							value={coordinates.lng ?? ''}
 							onChange={(e) => setCoordinates({ ...coordinates, lng: e.target.value })}
 							required
 						/>
@@ -332,7 +365,7 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 							type='number'
 							placeholder='Latitude'
 							className='form-input'
-							value={coordinates.lat || ''}
+							value={coordinates.lat ?? ''}
 							onChange={(e) => setCoordinates({ ...coordinates, lat: e.target.value })}
 							required
 						/>
@@ -375,25 +408,25 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 									className='form-input'
 									value={hour.days}
 									onChange={(e) => handleHoursChange(index, 'days', e.target.value)}
-									required
+									required={!editMode}
 								/>
 								<span className='form-spacer'></span>
 
 								<div className='time-row'>
 									<input
-										type='time'
+									type={editMode ? 'text' : 'time'}
 										className='form-input time-input'
 										value={hour.from}
 										onChange={(e) => handleHoursChange(index, 'from', e.target.value)}
-										required
+										required={!editMode}
 									/>
 									<span className='time-separator'>to</span>
 									<input
-										type='time'
+										type={editMode ? 'text' : 'time'}
 										className='form-input time-input'
 										value={hour.to}
 										onChange={(e) => handleHoursChange(index, 'to', e.target.value)}
-										required
+										required={!editMode}
 									/>
 								</div>
 								<button
@@ -430,6 +463,7 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 									placeholder='Price'
 									className='form-input'
 									value={item.price}
+									disabled={Array.isArray(item.originalValue)}
 									onChange={(e) => handleMenuChange(menuDrinks, setMenuDrinks, index, 'price', e.target.value)}
 								/>
 								<button
@@ -465,6 +499,7 @@ function AddLocation({ editMode = false, mode = 'add', existingBusiness = null, 
 									placeholder='Price'
 									className='form-input'
 									value={item.price}
+									disabled={Array.isArray(item.originalValue)}
 									onChange={(e) => handleMenuChange(menuFood, setMenuFood, index, 'price', e.target.value)}
 								/>
 								<button

@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import App from './App';
 
 // Keep links created before switching from hash routing working.
@@ -8,9 +8,8 @@ if (window.location.hash.startsWith('#/')) {
   window.history.replaceState(null, '', `${window.location.pathname.replace(/\/$/, '')}${legacyPath}`);
 }
 
-ReactDOM.render(
+createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>,
-  document.getElementById('root')
+  </React.StrictMode>
 );
