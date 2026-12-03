@@ -21,6 +21,7 @@ const menuMonitorSchema = new mongoose.Schema(
 		lastSuccessfulAt: Date,
 		lastContentHash: String,
 		lastError: String,
+		lastErrorAlertAt: Date,
 	},
 	{ timestamps: true },
 );

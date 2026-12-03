@@ -3,7 +3,7 @@ import MenuSnapshot from '../../models/menuSnapshot.model.js';
 import { compareMenus } from './compareMenus.js';
 import { extractMenu } from './extractMenu.js';
 import { prepareMenuSource } from './prepareSource.js';
-import { sendChangeAlert } from './sendAlert.js';
+import { sendChangeAlert, sendMonitorFailureAlert } from './sendAlert.js';
 import { auditListing } from './auditListing.js';
 
 export const runMonitor = async (monitor) => {
@@ -19,6 +19,7 @@ export const runMonitor = async (monitor) => {
 			monitor.lastScannedAt = new Date();
 			monitor.lastSuccessfulAt = new Date();
 			monitor.lastError = undefined;
+			monitor.lastErrorAlertAt = undefined;
 			await monitor.save();
 			return { monitorId: monitor.id, businessName: location.name, status: 'unchanged', changes: 0, listingIssues: listingAudit.issues, listingAuditId: listingAudit.auditId, listingAlert: listingAudit.alert, listingAlertError: listingAudit.alertError };
 		}
@@ -60,6 +61,7 @@ export const runMonitor = async (monitor) => {
 		monitor.lastSuccessfulAt = new Date();
 		monitor.lastContentHash = prepared.contentHash;
 		monitor.lastError = undefined;
+		monitor.lastErrorAlertAt = undefined;
 		await monitor.save();
 
 		return {
@@ -80,6 +82,18 @@ export const runMonitor = async (monitor) => {
 		monitor.lastScannedAt = new Date();
 		monitor.lastError = error.message.slice(0, 2000);
 		await monitor.save();
+		const lastAlert = monitor.lastErrorAlertAt?.getTime() || 0;
+		if (Date.now() - lastAlert >= 7 * 24 * 60 * 60 * 1000) {
+			try {
+				const alert = await sendMonitorFailureAlert({ businessName: location.name, sourceUrl: monitor.url, error: monitor.lastError });
+				if (alert.sent) {
+					monitor.lastErrorAlertAt = new Date();
+					await monitor.save();
+				}
+			} catch (alertError) {
+				console.error(`Failed to send source error alert for ${location.name}: ${alertError.message}`);
+			}
+		}
 		throw error;
 	}
 };
