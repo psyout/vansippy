@@ -1,17 +1,19 @@
 import './AlternativeCard.scss';
 import { useEffect, useMemo, useState } from 'react';
 import { FiClock, FiGlobe, FiMapPin, FiPhone } from 'react-icons/fi';
+import { FaWalking } from 'react-icons/fa';
 import { TbBeer, TbBurger, TbCalendarEvent } from 'react-icons/tb';
 import DrinksMenu from './DrinksMenu';
 import FoodMenu from './FoodMenu';
+import SpecialMenu, { hasDailySpecials } from './SpecialMenu';
+import hasMenuItems from './hasMenuItems';
 import isBusinessOpen from '../../utils/isBusinessOpen';
 import PlaceHolder from '../../assets/images/placeholder.jpg';
-
-const getEntries = (value) => (value instanceof Map ? Array.from(value.entries()) : Object.entries(value || {}));
 
 function AlternativeCard({
 	title,
 	address,
+	distanceKm,
 	time,
 	hours,
 	contact_number,
@@ -29,11 +31,16 @@ function AlternativeCard({
 	compact = false,
 	onViewDetails,
 }) {
-	const [expanded, setExpanded] = useState(defaultExpandedDrinks ? 'drinks' : null);
+	const [expanded, setExpanded] = useState(defaultExpandedDrinks && hasMenuItems(drinks) ? 'drinks' : null);
 	const [cardImage, setCardImage] = useState(image || PlaceHolder);
 	const [imageLoaded, setImageLoaded] = useState(false);
 	const isOpen = useMemo(() => isBusinessOpen(hours), [hours]);
-	const hasSpecials = useMemo(() => getEntries(specials).length > 0, [specials]);
+	const hasSpecials = useMemo(() => hasDailySpecials(specials), [specials]);
+	const hasDrinks = useMemo(() => hasMenuItems(drinks), [drinks]);
+	const hasFood = useMemo(() => hasMenuItems(food), [food]);
+	const distanceLabel = Number.isFinite(distanceKm)
+		? distanceKm < 1 ? `${Math.max(100, Math.round(distanceKm * 10) * 100)} m away` : `${distanceKm.toFixed(1)} km away`
+		: null;
 
 	useEffect(() => {
 		setCardImage(image || PlaceHolder);
@@ -41,9 +48,9 @@ function AlternativeCard({
 	}, [image]);
 
 	useEffect(() => {
-		if (isSelected && autoExpandDrinks && drinks) setExpanded('drinks');
+		if (isSelected && autoExpandDrinks) setExpanded(hasDrinks ? 'drinks' : hasFood ? 'food' : hasSpecials ? 'specials' : null);
 		else if (!isSelected && hasUserSelected) setExpanded(null);
-	}, [isSelected, autoExpandDrinks, drinks, hasUserSelected]);
+	}, [isSelected, autoExpandDrinks, hasDrinks, hasFood, hasSpecials, hasUserSelected]);
 
 	const handleImageComplete = () => {
 		setImageLoaded(true);
@@ -63,20 +70,6 @@ function AlternativeCard({
 		if (!website) return;
 		window.open(website.startsWith('http') ? website : `https://${website}`, '_blank', 'noopener,noreferrer');
 	};
-
-	const renderSpecials = (value, keyPrefix = 'special') => (
-		<ul className='alternative-card__specials-list'>
-			{getEntries(value).map(([name, child]) => {
-				const isNested = child && typeof child === 'object' && !Array.isArray(child);
-				return (
-					<li key={`${keyPrefix}-${name}`}>
-						<strong>{name}</strong>
-						{isNested ? renderSpecials(child, `${keyPrefix}-${name}`) : <span>: {String(child)}</span>}
-					</li>
-				);
-			})}
-		</ul>
-	);
 
 	if (showSkeleton) {
 		return (
@@ -127,14 +120,17 @@ function AlternativeCard({
 						</!> */}
 					</div>
 
-					<button
-						type='button'
-						className='alternative-card__address'
-						onClick={openMaps}
-						disabled={!address}>
-						<FiMapPin aria-hidden='true' />
-						<span>{address || 'Address unavailable'}</span>
-					</button>
+					<div className='alternative-card__location'>
+						<button
+							type='button'
+							className='alternative-card__address'
+							onClick={openMaps}
+							disabled={!address}>
+							<FiMapPin aria-hidden='true' />
+							<span>{address || 'Address unavailable'}</span>
+						</button>
+						{distanceLabel && <span className='alternative-card__distance' title='Approximate straight-line distance from your location'><FaWalking aria-hidden='true' /> {distanceLabel}</span>}
+					</div>
 
 					<div className='alternative-card__hours'>
 						<FiClock aria-hidden='true' />
@@ -175,28 +171,31 @@ function AlternativeCard({
 					<div
 						className='alternative-card__menu-actions'
 						aria-label='Venue menus'>
-						<button
-							type='button'
-							className={`alternative-card__menu-button--primary ${expanded === 'drinks' ? 'is-active' : ''}`}
-							onClick={() => toggleExpanded('drinks')}
-							aria-expanded={expanded === 'drinks'}>
-							<TbBeer aria-hidden='true' /> Drinks
-						</button>
-						<button
-							type='button'
-							className={`alternative-card__menu-button--primary ${expanded === 'food' ? 'is-active' : ''}`}
-							onClick={() => toggleExpanded('food')}
-							aria-expanded={expanded === 'food'}>
-							<TbBurger aria-hidden='true' /> Food
-						</button>
+						{hasDrinks && (
+							<button
+								type='button'
+								className={`alternative-card__menu-button--primary ${expanded === 'drinks' ? 'is-active' : ''}`}
+								onClick={() => toggleExpanded('drinks')}
+								aria-expanded={expanded === 'drinks'}>
+								<TbBeer aria-hidden='true' /> Drinks
+							</button>
+						)}
+						{hasFood && (
+							<button
+								type='button'
+								className={`alternative-card__menu-button--primary ${expanded === 'food' ? 'is-active' : ''}`}
+								onClick={() => toggleExpanded('food')}
+								aria-expanded={expanded === 'food'}>
+								<TbBurger aria-hidden='true' /> Food
+							</button>
+						)}
 						{hasSpecials && (
 							<button
 								type='button'
-								className={expanded === 'specials' ? 'is-active' : ''}
+								className={`alternative-card__menu-button--primary ${expanded === 'specials' ? 'is-active' : ''}`}
 								onClick={() => toggleExpanded('specials')}
-								aria-expanded={expanded === 'specials'}
-								aria-label='Specials'>
-								<TbCalendarEvent aria-hidden='true' /> <span className='alternative-card__specials-label'>Specials</span>
+								aria-expanded={expanded === 'specials'}>
+								<TbCalendarEvent aria-hidden='true' /> Specials
 							</button>
 						)}
 					</div>
@@ -213,7 +212,11 @@ function AlternativeCard({
 								type='button'
 								onClick={openWebsite}
 								aria-label='Open venue website'>
-								<FiGlobe aria-hidden='true' />
+								<FiGlobe
+									aria-hidden='true'
+									aria-label='Open venue website'
+									size={16}
+								/>
 							</button>
 						)}
 					</div>
@@ -222,12 +225,7 @@ function AlternativeCard({
 
 			{!compact && expanded && (
 				<div className='alternative-card__drawer'>
-					{expanded === 'specials' && (
-						<div className='alternative-card__drawer-heading'>
-							<span>Specials</span>
-							<small>Happy hour menu</small>
-						</div>
-					)}
+					{expanded === 'specials' && <SpecialMenu specials={specials} />}
 					{expanded === 'drinks' && (
 						<DrinksMenu
 							drinks={drinks}
@@ -240,7 +238,6 @@ function AlternativeCard({
 							website={website}
 						/>
 					)}
-					{expanded === 'specials' && renderSpecials(specials)}
 				</div>
 			)}
 		</article>

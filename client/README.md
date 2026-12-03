@@ -19,7 +19,7 @@
 - Usage:
 
 ```bash
-  npm start
+  npm run dev
 ```
 
 To start the application, and it will be available at http://localhost:3000.

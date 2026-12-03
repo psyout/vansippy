@@ -1,0 +1,6 @@
+$kind: http-request
+name: https://api.vansippy.com/api/locations/
+description: ""
+url: https://api.vansippy.com/api/locations/
+method: GET
+order: 1000

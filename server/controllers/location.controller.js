@@ -113,12 +113,51 @@ const normalizeNestedMapValue = (value) => {
 };
 
 const normalizeSpecials = (specials) => {
+	const days = new Set(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+	if (!isPlainObject(specials) && !(specials instanceof Map)) {
+		const err = new Error('Specials must be an object.');
+		err.status = 400;
+		throw err;
+	}
+	for (const [day, menu] of Object.entries(specials instanceof Map ? Object.fromEntries(specials) : specials)) {
+		if (day === 'notes') {
+			if (typeof menu !== 'string') {
+				const err = new Error('Specials notes must be text.');
+				err.status = 400;
+				throw err;
+			}
+			continue;
+		}
+		if (!days.has(day) || !isPlainObject(menu)) {
+			const err = new Error(`Invalid specials day '${day}'. Use a weekday with food and/or drinks.`);
+			err.status = 400;
+			throw err;
+		}
+		for (const [type, items] of Object.entries(menu)) {
+			if (!['drinks', 'food'].includes(type) || !isPlainObject(items)) {
+				const err = new Error(`Specials ${day}.${type} must be a food or drinks object.`);
+				err.status = 400;
+				throw err;
+			}
+			for (const [name, value] of Object.entries(items)) {
+				const validDetail = isPlainObject(value) &&
+					Object.keys(value).every((key) => ['price', 'description', 'items'].includes(key)) &&
+					(value.price === undefined || typeof value.price === 'string') &&
+					(value.description === undefined || typeof value.description === 'string') &&
+					(value.items === undefined || (Array.isArray(value.items) && value.items.every((item) => typeof item === 'string')));
+				if (!name.trim() || (typeof value !== 'string' && !validDetail)) {
+					const err = new Error(`Invalid specials item '${name}' in ${day}.${type}.`);
+					err.status = 400;
+					throw err;
+				}
+			}
+		}
+	}
 	const normalized = normalizeNestedMapValue(specials);
 	if (isPlainObject(normalized)) {
-		return new Map(Object.entries(normalized));
+		return normalized;
 	}
-	if (normalized instanceof Map) return normalized;
-	return new Map();
+	return {};
 };
 
 const normalizeHours = (hours) =>
@@ -268,18 +307,18 @@ export const updateLocation = async (req, res) => {
 		return res.status(400).json({ success: false, message: 'Invalid ID format' });
 	}
 
-	const updates = sanitizeLocationPayload(req.body);
-	const validationErrors = validateLocationPayload(updates, { partial: true });
-
-	if (validationErrors.length) {
-		return res.status(400).json({
-			success: false,
-			message: 'Validation error',
-			errors: validationErrors,
-		});
-	}
-
 	try {
+		const updates = sanitizeLocationPayload(req.body);
+		const validationErrors = validateLocationPayload(updates, { partial: true });
+
+		if (validationErrors.length) {
+			return res.status(400).json({
+				success: false,
+				message: 'Validation error',
+				errors: validationErrors,
+			});
+		}
+
 		const updatedLocation = await Location.findByIdAndUpdate(
 			id,
 			{ $set: updates },

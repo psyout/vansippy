@@ -1,5 +1,5 @@
 import './Aside.scss';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Masonry, { ResponsiveMasonry } from 'react-responsive-masonry';
 import SortByDropDown from '../SortByDropDown/SortByDropDown';
 import Footer from '../Footer/Footer';
@@ -8,15 +8,9 @@ import { filters, hoodFilter } from './SearchBy';
 import formatHours from './FormatHours';
 import isBusinessOpen from '../../utils/isBusinessOpen';
 import { normalizeBusinessCategory } from '../../constants/businessOptions';
+import { distanceKm } from '../../utils/distance';
 
-const haversineKm = ([lng1, lat1], [lng2, lat2]) => {
-	const toRad = (deg) => (deg * Math.PI) / 180;
-	const R = 6371;
-	const dLat = toRad(lat2 - lat1);
-	const dLng = toRad(lng2 - lng1);
-	const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-	return 2 * R * Math.asin(Math.sqrt(a));
-};
+const EXCLUDE_COLUMNS = ['id'];
 
 const filterAndSort = (features, search, filterBy, hoodBy, excludeColumns, userCenter, openNow) => {
 	const q = search.toLowerCase();
@@ -31,10 +25,9 @@ const filterAndSort = (features, search, filterBy, hoodBy, excludeColumns, userC
 		return filtered
 			.map((f) => ({
 				...f,
-				__distance: haversineKm(userCenter, f.geometry.coordinates),
+				distanceKm: distanceKm(userCenter, f.geometry.coordinates),
 			}))
-			.sort((a, b) => a.__distance - b.__distance)
-			.map(({ __distance, ...rest }) => rest);
+			.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
 	}
 
 	return filtered.sort((a, b) => a.properties.name.localeCompare(b.properties.name));
@@ -45,10 +38,11 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 	const [hoodBy, setHoodBy] = useState('');
 	const [openNow, setOpenNow] = useState(false);
 	const [isFirstLoad, setIsFirstLoad] = useState(true);
-	const excludeColumns = ['id'];
-
 	// Ensure geoJson is available before processing
-	const sortedFeatures = geoJson?.features ? filterAndSort(geoJson.features, search, filterBy, hoodBy, excludeColumns, userCenter, openNow) : [];
+	const sortedFeatures = useMemo(
+		() => geoJson?.features ? filterAndSort(geoJson.features, search, filterBy, hoodBy, EXCLUDE_COLUMNS, userCenter, openNow) : [],
+		[geoJson, search, filterBy, hoodBy, userCenter, openNow],
+	);
 	const hasActiveFilters = Boolean(search || filterBy || hoodBy || openNow);
 
 	const clearAll = () => {
@@ -90,18 +84,19 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 
 	const renderCards = sortedFeatures
 		.filter(({ properties }) => properties?.id && businesses.some((b) => (b?._id || b?.id) === properties.id))
-		.map(({ properties }, index) => {
+		.map(({ properties, distanceKm: venueDistanceKm }) => {
 			const isSelected = selectedBusiness === properties.id;
 			// Only expand first card on initial load (when no selection has been made)
 			const shouldExpandFirst = false;
-			// Expand selected card when user clicks a pin (after first load)
-			const shouldExpandSelected = Boolean(!isFirstLoad && isSelected && properties.drinks);
+			// Open the first available menu when the user selects a map pin.
+			const shouldExpandSelected = Boolean(!isFirstLoad && isSelected);
 
 			return (
 				<Card
 					key={properties.id}
 					title={properties.name}
 					address={properties.address}
+					distanceKm={venueDistanceKm}
 					neighbourhoods={properties.neighbourhoods}
 					contact_number={properties.contact_number}
 					time={formatHours(properties.hours)}

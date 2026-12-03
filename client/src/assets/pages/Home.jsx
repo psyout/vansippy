@@ -14,6 +14,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import PlaceHolder from '../../assets/images/placeholder.jpg';
 import formatHours from '../../components/Aside/FormatHours';
 import { getPrimaryBusinessImage } from '../../utils/getBusinessImage';
+import { distanceKm } from '../../utils/distance';
 
 const distanceBetween = ([lng1, lat1], [lng2, lat2]) => {
 	const toRadians = (degrees) => (degrees * Math.PI) / 180;
@@ -407,6 +408,7 @@ function Home() {
 							key={activeMapFeature.properties.id}
 							title={activeMapFeature.properties.name}
 							address={activeMapFeature.properties.address}
+							distanceKm={userCenter ? distanceKm(userCenter, activeMapFeature.geometry.coordinates) : null}
 							contact_number={activeMapFeature.properties.contact_number}
 							time={formatHours(activeMapFeature.properties.hours)}
 							hours={activeMapFeature.properties.hours}

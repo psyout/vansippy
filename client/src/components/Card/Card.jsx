@@ -8,6 +8,8 @@ import OpenTime from './OpenTime';
 import DrinksMenu from './DrinksMenu';
 import isBusinessOpen from '../../utils/isBusinessOpen';
 import FoodMenu from './FoodMenu';
+import SpacialMenu, { hasDailySpecials } from './SpecialMenu';
+import hasMenuItems from './hasMenuItems';
 import PlaceHolder from '../../assets/images/placeholder.jpg';
 
 const CARD_FONTS = {
@@ -34,7 +36,7 @@ function Card({
 	hasUserSelected = false,
 }) {
 	const [expanded, setExpanded] = useState({
-		drinks: defaultExpandedDrinks,
+		drinks: defaultExpandedDrinks && hasMenuItems(drinks),
 		food: false,
 		specials: false,
 	});
@@ -42,12 +44,9 @@ function Card({
 	const [imgLoaded, setImgLoaded] = useState(false);
 	const isOpen = useMemo(() => isBusinessOpen(hours), [hours]);
 
-	const hasSpecials = useMemo(() => {
-		if (!specials) return false;
-		if (specials instanceof Map) return specials.size > 0;
-		if (typeof specials === 'object') return Object.keys(specials).length > 0;
-		return false;
-	}, [specials]);
+	const hasSpecials = useMemo(() => hasDailySpecials(specials), [specials]);
+	const hasDrinks = useMemo(() => hasMenuItems(drinks), [drinks]);
+	const hasFood = useMemo(() => hasMenuItems(food), [food]);
 
 	useEffect(() => {
 		setCardImage(image || PlaceHolder);
@@ -56,14 +55,14 @@ function Card({
 
 	// Auto-expand drinks menu when card is selected (from map pin click)
 	useEffect(() => {
-		if (isSelected && autoExpandDrinks && drinks) {
-			// Open drinks menu for selected card
-			setExpanded({ drinks: true, food: false, specials: false });
+		if (isSelected && autoExpandDrinks) {
+			const firstMenu = hasDrinks ? 'drinks' : hasFood ? 'food' : hasSpecials ? 'specials' : null;
+			setExpanded({ drinks: firstMenu === 'drinks', food: firstMenu === 'food', specials: firstMenu === 'specials' });
 		} else if (!isSelected && hasUserSelected) {
 			// Close menu if this card is not selected and user has made a selection
 			setExpanded({ drinks: false, food: false, specials: false });
 		}
-	}, [isSelected, autoExpandDrinks, drinks, hasUserSelected]);
+	}, [isSelected, autoExpandDrinks, hasDrinks, hasFood, hasSpecials, hasUserSelected]);
 
 	const handleImageLoad = () => {
 		setImgLoaded(true);
@@ -77,37 +76,6 @@ function Card({
 			food: type === 'food' ? !prev.food : false,
 			specials: type === 'specials' ? !prev.specials : false,
 		}));
-	};
-
-	const renderSpecialsEntries = (value, keyPrefix) => {
-		if (!value || typeof value !== 'object') return null;
-
-		const entries = value instanceof Map ? Array.from(value.entries()) : Object.entries(value);
-
-		return (
-			<ul className='restaurant-card__menu--sublist'>
-				{entries.map(([name, child]) => {
-					const key = `${keyPrefix}-${name}`;
-					const isNested = child && typeof child === 'object' && !Array.isArray(child);
-
-					if (isNested) {
-						return (
-							<li key={key}>
-								<strong className='restaurant-card__menu--item-name'>{name}</strong>
-								{renderSpecialsEntries(child, key)}
-							</li>
-						);
-					}
-
-					return (
-						<li key={key}>
-							<strong className='restaurant-card__menu--item-name'>{name}</strong>
-							<span className='restaurant-card__menu--item-price'>: {String(child)}</span>
-						</li>
-					);
-				})}
-			</ul>
-		);
 	};
 
 	// Helper function for dynamic icon color
@@ -392,26 +360,30 @@ function Card({
 				}}>
 				{/* Menu Buttons */}
 				<div className='restaurant-card__menu-actions'>
-					<IconButton
-						onClick={(event) => {
-							event.stopPropagation();
-							toggleExpand('drinks');
-						}}
-						aria-expanded={expanded.drinks}
-						aria-label='show drinks'
-						sx={getMenuIconButtonSx(expanded.drinks)}>
-						<TbBeer style={iconSize} />
-					</IconButton>
-					<IconButton
-						onClick={(event) => {
-							event.stopPropagation();
-							toggleExpand('food');
-						}}
-						aria-expanded={expanded.food}
-						aria-label='show food'
-						sx={getMenuIconButtonSx(expanded.food)}>
-						<TbBurger style={iconSize} />
-					</IconButton>
+					{hasDrinks && (
+						<IconButton
+							onClick={(event) => {
+								event.stopPropagation();
+								toggleExpand('drinks');
+							}}
+							aria-expanded={expanded.drinks}
+							aria-label='show drinks'
+							sx={getMenuIconButtonSx(expanded.drinks)}>
+							<TbBeer style={iconSize} />
+						</IconButton>
+					)}
+					{hasFood && (
+						<IconButton
+							onClick={(event) => {
+								event.stopPropagation();
+								toggleExpand('food');
+							}}
+							aria-expanded={expanded.food}
+							aria-label='show food'
+							sx={getMenuIconButtonSx(expanded.food)}>
+							<TbBurger style={iconSize} />
+						</IconButton>
+					)}
 					{hasSpecials && (
 						<IconButton
 							onClick={(event) => {
@@ -487,7 +459,7 @@ function Card({
 				unmountOnExit>
 				<Divider />
 				<CardContent sx={{ backgroundColor: '#ffffff' }}>
-					<div className='restaurant-card__menu'>{renderSpecialsEntries(specials, 'specials')}</div>
+					<SpacialMenu specials={specials} />
 				</CardContent>
 			</Collapse>
 		</MUICard>

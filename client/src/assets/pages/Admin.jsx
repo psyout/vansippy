@@ -51,7 +51,7 @@ function Admin() {
 	return (
 		<div className='admin-container'>
 			<header className='admin-header'>
-				<h1>VanSippy Admin</h1>
+				<h2 className='admin-title'>VanSippy Admin</h2>
 				<div className='admin-actions'>
 					<button
 						onClick={() => navigate('/add-location')}
@@ -65,40 +65,56 @@ function Admin() {
 					</button>
 				</div>
 			</header>
-			<nav className='admin-tabs' aria-label='Admin sections'>
-				<button type='button' className={section === 'businesses' ? 'active' : ''} onClick={() => setSection('businesses')}>Businesses</button>
-				<button type='button' className={section === 'menus' ? 'active' : ''} onClick={() => setSection('menus')}>Menu Monitoring</button>
+			<nav
+				className='admin-tabs'
+				aria-label='Admin sections'>
+				<button
+					type='button'
+					className={section === 'businesses' ? 'active' : ''}
+					onClick={() => setSection('businesses')}>
+					Businesses
+				</button>
+				<button
+					type='button'
+					className={section === 'menus' ? 'active' : ''}
+					onClick={() => setSection('menus')}>
+					Menu Monitoring
+				</button>
 			</nav>
 
-			{section === 'menus' ? <MenuMonitoring businesses={businesses} /> : <div className='businesses-list'>
-				{businesses.length === 0 ? (
-					<p>No businesses found.</p>
-				) : (
-					businesses.map((business) => (
-						<div
-							key={business._id || business.id}
-							className='business-card'>
-							<div className='business-info'>
-								<h3>{business.name}</h3>
-								<p>{business.address}</p>
-								<p>{business.category}</p>
+			{section === 'menus' ? (
+				<MenuMonitoring businesses={businesses} />
+			) : (
+				<div className='businesses-list'>
+					{businesses.length === 0 ? (
+						<p>No businesses found.</p>
+					) : (
+						businesses.map((business) => (
+							<div
+								key={business._id || business.id}
+								className='business-card'>
+								<div className='business-info'>
+									<h3>{business.name}</h3>
+									<p>{business.address}</p>
+									<p>{business.category}</p>
+								</div>
+								<div className='business-actions'>
+									<button
+										onClick={() => handleEditBusiness(business._id || business.id)}
+										className='btn-edit'>
+										Edit
+									</button>
+									<button
+										onClick={() => handleDeleteBusiness(business._id || business.id)}
+										className='btn-delete'>
+										Delete
+									</button>
+								</div>
 							</div>
-							<div className='business-actions'>
-								<button
-									onClick={() => handleEditBusiness(business._id || business.id)}
-									className='btn-edit'>
-									Edit
-								</button>
-								<button
-									onClick={() => handleDeleteBusiness(business._id || business.id)}
-									className='btn-delete'>
-									Delete
-								</button>
-							</div>
-						</div>
-					))
-				)}
-			</div>}
+						))
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

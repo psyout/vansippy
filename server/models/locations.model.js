@@ -18,6 +18,28 @@ const businessImageSchema = new mongoose.Schema(
 	{ timestamps: true },
 );
 
+const dailySpecialSchema = new mongoose.Schema(
+	{
+		drinks: { type: Map, of: mongoose.Schema.Types.Mixed, default: {} },
+		food: { type: Map, of: mongoose.Schema.Types.Mixed, default: {} },
+	},
+	{ _id: false },
+);
+
+const specialsSchema = new mongoose.Schema(
+	{
+		notes: { type: String, default: '' },
+		Monday: dailySpecialSchema,
+		Tuesday: dailySpecialSchema,
+		Wednesday: dailySpecialSchema,
+		Thursday: dailySpecialSchema,
+		Friday: dailySpecialSchema,
+		Saturday: dailySpecialSchema,
+		Sunday: dailySpecialSchema,
+	},
+	{ _id: false },
+);
+
 const locationSchema = new mongoose.Schema(
 	{
 		name: { type: String, required: true },
@@ -73,9 +95,8 @@ const locationSchema = new mongoose.Schema(
 			default: {},
 		},
 		specials: {
-			type: Map,
-			of: mongoose.Schema.Types.Mixed,
-			default: {},
+			type: specialsSchema,
+			default: () => ({}),
 		},
 	},
 	{
