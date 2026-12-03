@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/auth.route.js';
+import menuMonitorRoutes from './routes/menuMonitor.route.js';
 
 dotenv.config();
 
@@ -70,6 +71,7 @@ app.use(express.json({ limit: '100kb' }));
 app.use('/api/locations', locationRoutes);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth', authRoutes);
+app.use('/api/menu-monitors', menuMonitorRoutes);
 
 app.use((err, req, res, next) => {
 	const status = err?.status || err?.statusCode || 500;

@@ -24,6 +24,15 @@
 	gap: 1rem;
 }
 
+.admin-tabs {
+	display: flex;
+	gap: .5rem;
+	margin-bottom: 1.5rem;
+	border-bottom: 1px solid #ddd;
+	button { border: 0; border-bottom: 3px solid transparent; background: none; padding: .75rem 1rem; color: #615e6b; font: inherit; font-weight: 600; cursor: pointer; }
+	button.active { color: #2b2840; border-bottom-color: #6942cf; }
+}
+
 .btn-primary,
 .btn-secondary,
 .btn-edit,

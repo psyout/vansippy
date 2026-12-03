@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Admin.scss';
 import { authenticatedFetch } from '../../utils/auth';
+import MenuMonitoring from './MenuMonitoring';
 
 function Admin() {
 	const [businesses, setBusinesses] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const [section, setSection] = useState('businesses');
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -49,7 +51,7 @@ function Admin() {
 	return (
 		<div className='admin-container'>
 			<header className='admin-header'>
-				<h1>Business Management</h1>
+				<h1>VanSippy Admin</h1>
 				<div className='admin-actions'>
 					<button
 						onClick={() => navigate('/add-location')}
@@ -63,8 +65,12 @@ function Admin() {
 					</button>
 				</div>
 			</header>
+			<nav className='admin-tabs' aria-label='Admin sections'>
+				<button type='button' className={section === 'businesses' ? 'active' : ''} onClick={() => setSection('businesses')}>Businesses</button>
+				<button type='button' className={section === 'menus' ? 'active' : ''} onClick={() => setSection('menus')}>Menu Monitoring</button>
+			</nav>
 
-			<div className='businesses-list'>
+			{section === 'menus' ? <MenuMonitoring businesses={businesses} /> : <div className='businesses-list'>
 				{businesses.length === 0 ? (
 					<p>No businesses found.</p>
 				) : (
@@ -92,7 +98,7 @@ function Admin() {
 						</div>
 					))
 				)}
-			</div>
+			</div>}
 		</div>
 	);
 }

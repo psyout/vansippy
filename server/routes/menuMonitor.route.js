@@ -1,0 +1,83 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import Location from '../models/locations.model.js';
+import MenuMonitor from '../models/menuMonitor.model.js';
+import MenuListingAudit from '../models/menuListingAudit.model.js';
+import { requireAuth, requireAdmin } from '../middleware/requireAuth.js';
+import { assertPublicHttpUrl } from '../services/menu-monitor/fetchSource.js';
+
+const router = express.Router();
+router.use(requireAuth, requireAdmin);
+
+router.get('/', async (req, res, next) => {
+	try {
+		const [monitors, totalLocations] = await Promise.all([
+			MenuMonitor.find().populate('location', 'name address').sort({ createdAt: -1 }).lean(),
+			Location.countDocuments(),
+		]);
+		const ids = monitors.map((monitor) => monitor._id);
+		const audits = ids.length ? await MenuListingAudit.aggregate([
+			{ $match: { monitor: { $in: ids } } },
+			{ $sort: { createdAt: -1 } },
+			{ $group: { _id: '$monitor', latest: { $first: '$$ROOT' } } },
+		]) : [];
+		const latestByMonitor = new Map(audits.map(({ _id, latest }) => [String(_id), latest]));
+		res.json({ success: true, data: {
+			totalLocations,
+			monitors: monitors.map((monitor) => ({
+				id: String(monitor._id),
+				locationId: String(monitor.location?._id || monitor.location),
+				businessName: monitor.location?.name || 'Deleted business',
+				address: monitor.location?.address || '',
+				label: monitor.label,
+				url: monitor.url,
+				active: monitor.active,
+				lastScannedAt: monitor.lastScannedAt,
+				lastSuccessfulAt: monitor.lastSuccessfulAt,
+				lastError: monitor.lastError,
+				lastErrorAlertAt: monitor.lastErrorAlertAt,
+				latestAudit: latestByMonitor.has(String(monitor._id)) ? {
+					createdAt: latestByMonitor.get(String(monitor._id)).createdAt,
+					lastCheckedAt: latestByMonitor.get(String(monitor._id)).lastCheckedAt,
+					alertSentAt: latestByMonitor.get(String(monitor._id)).alertSentAt,
+					issues: latestByMonitor.get(String(monitor._id)).issues,
+				} : null,
+			})),
+		} });
+	} catch (error) { next(error); }
+});
+
+router.post('/', async (req, res, next) => {
+	try {
+		const { locationId, url, label = 'Happy Hour' } = req.body || {};
+		if (!mongoose.Types.ObjectId.isValid(locationId) || typeof url !== 'string' || url.length > 2000) {
+			return res.status(400).json({ success: false, message: 'Select a business and enter a valid menu URL.' });
+		}
+		if (!await Location.exists({ _id: locationId })) return res.status(404).json({ success: false, message: 'Business not found.' });
+		const normalizedUrl = (await assertPublicHttpUrl(url.trim())).href;
+		const monitor = await MenuMonitor.findOneAndUpdate(
+			{ location: locationId, url: normalizedUrl },
+			{ $set: { active: true, label: String(label).trim().slice(0, 100) || 'Happy Hour' } },
+			{ new: true, upsert: true, runValidators: true },
+		);
+		return res.status(201).json({ success: true, data: { id: monitor.id } });
+	} catch (error) {
+		if (error.message.startsWith('Invalid menu URL') || error.message.startsWith('Menu URL') || error.code === 'ENOTFOUND') {
+			return res.status(400).json({ success: false, message: 'Enter a public restaurant menu URL that can be reached.' });
+		}
+		next(error);
+	}
+});
+
+router.patch('/:id', async (req, res, next) => {
+	try {
+		if (!mongoose.Types.ObjectId.isValid(req.params.id) || typeof req.body?.active !== 'boolean') {
+			return res.status(400).json({ success: false, message: 'Invalid monitor update.' });
+		}
+		const monitor = await MenuMonitor.findByIdAndUpdate(req.params.id, { active: req.body.active }, { new: true });
+		if (!monitor) return res.status(404).json({ success: false, message: 'Monitor not found.' });
+		return res.json({ success: true, data: { id: monitor.id, active: monitor.active } });
+	} catch (error) { next(error); }
+});
+
+export default router;
