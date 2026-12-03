@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
+import Location from '../models/locations.model.js';
 import MenuMonitor from '../models/menuMonitor.model.js';
 import { runMonitor } from '../services/menu-monitor/runMonitor.js';
 
@@ -21,6 +22,7 @@ try {
 			try {
 				const result = await runMonitor(monitor);
 				console.log(JSON.stringify(result));
+				if (result.listingAlertError || result.changeAlertError) process.exitCode = 1;
 			} catch (error) {
 				console.error(JSON.stringify({ monitorId: monitor.id, status: 'failed', error: error.message }));
 				process.exitCode = 1;

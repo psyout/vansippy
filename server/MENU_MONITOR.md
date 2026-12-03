@@ -1,6 +1,6 @@
 # Menu monitor
 
-The monitor stores proposed menu changes separately from the live `Location.food`, `Location.drinks`, and `Location.specials` fields. A scan never edits published location data.
+The monitor stores proposed menu changes and listing discrepancies separately from the live `Location.hours`, `Location.food`, `Location.drinks`, and `Location.specials` fields. A scan never edits published location data.
 
 ## Supported sources
 
@@ -58,7 +58,13 @@ To scan only one monitor:
 npm run menu:scan -- --monitor MONITOR_ID
 ```
 
-The first successful scan creates a baseline and does not send a change alert. Later changed snapshots create pending `MenuChange` documents and send an email when SMTP is configured.
+The first successful scan creates a baseline and compares it with the published listing immediately. Later scans compare the current source with both the previous source snapshot and the current published listing. Listing audits are saved in `MenuListingAudit`, and new discrepancies generate an email when SMTP is configured. Existing source-change proposals remain in `MenuChange`.
+
+To review the latest listing audit for each monitored venue:
+
+```bash
+npm run menu:audits
+```
 
 ## Scheduling
 

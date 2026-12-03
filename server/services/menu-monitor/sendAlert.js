@@ -44,3 +44,27 @@ export const sendChangeAlert = async ({ businessName, sourceUrl, changes }) => {
 
 	return { sent: true };
 };
+
+export const sendListingAlert = async ({ businessName, sourceUrl, issues }) => {
+	if (!issues.length) return { sent: false, reason: 'no_issues' };
+	const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'MENU_ALERT_EMAIL'];
+	const missing = required.filter((name) => !process.env[name]);
+	if (missing.length) {
+		console.warn(`Listing alert skipped; missing ${missing.join(', ')}`);
+		return { sent: false, reason: 'not_configured' };
+	}
+	const transporter = nodemailer.createTransport({
+		host: process.env.SMTP_HOST,
+		port: Number(process.env.SMTP_PORT || 587),
+		secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true',
+		auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
+	});
+	const lines = issues.map((issue) => `• ${issue.type.replaceAll('_', ' ')}: VanSippy: ${issue.listingValue}; restaurant: ${issue.sourceValue}${issue.sourceEvidence ? `; evidence: ${issue.sourceEvidence}` : ''} [${Math.round(issue.confidence * 100)}% confidence]`);
+	await transporter.sendMail({
+		from: process.env.SMTP_FROM || process.env.SMTP_USER,
+		to: process.env.MENU_ALERT_EMAIL,
+		subject: `[VanSippy] ${issues.length} listing discrepancy(s): ${businessName}`,
+		text: [`${issues.length} discrepancy(s) need review for ${businessName}.`, '', ...lines, '', `Restaurant source: ${sourceUrl}`, '', 'The published VanSippy listing has not been changed.'].join('\n'),
+	});
+	return { sent: true };
+};

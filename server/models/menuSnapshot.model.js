@@ -32,6 +32,7 @@ const menuSnapshotSchema = new mongoose.Schema(
 		contentHash: { type: String, required: true },
 		discoveredAssets: { type: [String], default: [] },
 		items: { type: [extractedItemSchema], default: [] },
+		happyHourHours: String,
 		extractionModel: String,
 		extractionConfidence: { type: Number, min: 0, max: 1, default: 0 },
 	},

@@ -10,6 +10,7 @@
 		"menu:inspect": "node scripts/inspectMenu.js",
 		"menu:probe": "node scripts/probeMenu.js",
 		"menu:scan": "node scripts/scanMenus.js",
+		"menu:audits": "node scripts/listMenuAudits.js",
 		"test:menu": "node --test tests/menu-monitor/*.test.js"
 	},
 	"type": "module",

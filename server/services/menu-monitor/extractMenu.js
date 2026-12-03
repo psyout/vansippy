@@ -1,8 +1,9 @@
 const MENU_SCHEMA = {
 	type: 'object',
 	additionalProperties: false,
-	required: ['items', 'overall_confidence'],
+	required: ['items', 'happy_hour_hours', 'overall_confidence'],
 	properties: {
+		happy_hour_hours: { type: 'string' },
 		items: {
 			type: 'array',
 			items: {
@@ -51,6 +52,7 @@ Rules:
 - source_evidence must be a short exact fragment identifying the item and price.
 - Use ${currency} unless the source explicitly identifies another currency.
 - Confidence must reflect ambiguity in the association between name, description, and price.
+- Return the explicitly stated happy hour days and time ranges in happy_hour_hours, or an empty string if none are shown. Preserve the source wording; do not infer hours.
 `.trim();
 
 const getOutputText = (response) => {
@@ -97,6 +99,7 @@ export const extractMenu = async ({ inputParts, currency = 'CAD' }) => {
 	const parsed = JSON.parse(getOutputText(payload));
 	return {
 		model,
+		happyHourHours: parsed.happy_hour_hours.trim(),
 		overallConfidence: parsed.overall_confidence,
 		items: parsed.items.map((item) => ({
 			section: item.section.trim(),
