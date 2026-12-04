@@ -23,6 +23,13 @@
 		"sass": "^1.60.0",
 		"web-vitals": "^2.1.4"
 	},
+	"overrides": {
+		"cross-spawn": "7.1.2",
+		"flatted": "3.5.0",
+		"http-proxy-middleware": "2.0.12",
+		"proxy-addr": "2.0.8",
+		"websocket-driver": "0.8.3"
+	},
 	"scripts": {
 		"start": "react-scripts start",
 		"start:hostinger": "node hostinger-server.cjs",
