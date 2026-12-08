@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
 import Location from '../models/locations.model.js';
+import MenuMonitor from '../models/menuMonitor.model.js';
+import MenuSnapshot from '../models/menuSnapshot.model.js';
+import MenuListingAudit from '../models/menuListingAudit.model.js';
+import MenuSourceDiscovery from '../models/menuSourceDiscovery.model.js';
 
 const allowedLocationFields = [
 	'name',
@@ -234,10 +238,20 @@ const validateLocationPayload = (payload, { partial = false } = {}) => {
 
 export const getLocations = async (req, res) => {
 	try {
-		const locations = await Location.find({});
+		const locations = await Location.find({ isHidden: { $ne: true } });
 		res.status(200).json({ success: true, data: locations });
 	} catch (error) {
 		console.error('Error fetching locations:', error.message);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+};
+
+export const getAdminLocations = async (req, res) => {
+	try {
+		const locations = await Location.find({}).sort({ name: 1 });
+		res.status(200).json({ success: true, data: locations });
+	} catch (error) {
+		console.error('Error fetching admin locations:', error.message);
 		res.status(500).json({ success: false, message: 'Server error' });
 	}
 };
@@ -250,7 +264,7 @@ export const getLocationById = async (req, res) => {
 	}
 
 	try {
-		const location = await Location.findById(id);
+		const location = await Location.findOne({ _id: id, isHidden: { $ne: true } });
 
 		if (!location) {
 			return res.status(404).json({ success: false, message: 'Location not found' });
@@ -260,6 +274,22 @@ export const getLocationById = async (req, res) => {
 	} catch (error) {
 		console.error('Error fetching location:', error.message);
 		return res.status(500).json({ success: false, message: 'Server error' });
+	}
+};
+
+export const setLocationVisibility = async (req, res) => {
+	const { id } = req.params;
+	if (!mongoose.Types.ObjectId.isValid(id) || typeof req.body?.isHidden !== 'boolean') {
+		return res.status(400).json({ success: false, message: 'Choose whether to hide this business.' });
+	}
+	try {
+		const location = await Location.findByIdAndUpdate(id, { $set: { isHidden: req.body.isHidden } }, { new: true, timestamps: false });
+		if (!location) return res.status(404).json({ success: false, message: 'Business not found' });
+		if (req.body.isHidden) await MenuMonitor.updateMany({ location: id }, { $set: { active: false } });
+		return res.json({ success: true, data: { id, isHidden: location.isHidden } });
+	} catch (error) {
+		console.error('Error changing business visibility:', error);
+		return res.status(500).json({ success: false, message: 'Could not change business visibility' });
 	}
 };
 
@@ -361,12 +391,23 @@ export const deleteLocation = async (req, res) => {
 	}
 
 	try {
-		const deletedLocation = await Location.findByIdAndDelete(id);
-
-		if (!deletedLocation) {
+		if (!await Location.exists({ _id: id })) {
 			return res.status(404).json({ success: false, message: 'Location not found' });
 		}
-
+		const session = await mongoose.startSession();
+		try {
+			await session.withTransaction(async () => {
+				const monitors = await MenuMonitor.find({ location: id }).select('_id').session(session);
+				const monitorIds = monitors.map((monitor) => monitor._id);
+				await MenuListingAudit.deleteMany({ $or: [{ location: id }, { monitor: { $in: monitorIds } }] }).session(session);
+				await MenuSnapshot.deleteMany({ $or: [{ location: id }, { monitor: { $in: monitorIds } }] }).session(session);
+				await MenuMonitor.deleteMany({ location: id }).session(session);
+				await MenuSourceDiscovery.deleteMany({ location: id }).session(session);
+				await Location.deleteOne({ _id: id }).session(session);
+			});
+		} finally {
+			await session.endSession();
+		}
 		res.status(200).json({ success: true, message: 'Location deleted' });
 	} catch (error) {
 		console.error('Error deleting location:', error.message);

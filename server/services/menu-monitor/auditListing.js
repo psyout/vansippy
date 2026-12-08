@@ -120,7 +120,7 @@ export const auditListing = async ({ monitor, location, snapshot }) => {
 		const { model, issues } = await compareListingToSource({ listing, snapshot });
 		audit = await MenuListingAudit.findOneAndUpdate(
 			identity,
-			{ $setOnInsert: { location: location._id, sourceUrl: snapshot.sourceUrl, issues, model } },
+			{ $setOnInsert: { location: location._id, sourceUrl: snapshot.sourceUrl, issues, model, auditVersion: 2 } },
 			{ upsert: true, new: true, runValidators: true },
 		);
 		fresh = true;

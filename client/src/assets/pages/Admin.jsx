@@ -1,122 +1,113 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FiActivity, FiArrowLeft, FiExternalLink, FiEye, FiEyeOff, FiMapPin, FiPlus, FiSearch, FiTrash2 } from 'react-icons/fi';
 import './Admin.scss';
 import { authenticatedFetch } from '../../utils/auth';
 import MenuMonitoring from './MenuMonitoring';
 
+const endpoint = (process.env.REACT_APP_SERVER_URL || '') + '/api/locations';
+
 function Admin() {
-	const [businesses, setBusinesses] = useState([]);
-	const [loading, setLoading] = useState(true);
-	const [section, setSection] = useState('businesses');
-	const navigate = useNavigate();
+  const [businesses, setBusinesses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [section, setSection] = useState('businesses');
+  const [query, setQuery] = useState('');
+  const [visibility, setVisibility] = useState('active');
+  const [busyId, setBusyId] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [deleteText, setDeleteText] = useState('');
+  const navigate = useNavigate();
 
-	useEffect(() => {
-		fetchBusinesses();
-	}, []);
+  const fetchBusinesses = async () => {
+    try {
+      const response = await authenticatedFetch(endpoint + '/admin');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not load businesses.');
+      setBusinesses(result.data || []);
+      setError('');
+    } catch (caught) {
+      setError(caught.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-	const fetchBusinesses = async () => {
-		try {
-			const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/locations`);
-			const result = await response.json();
-			setBusinesses(result.data || []);
-		} catch (error) {
-			console.error('Error fetching businesses:', error);
-		} finally {
-			setLoading(false);
-		}
-	};
+  useEffect(() => { fetchBusinesses(); }, []);
 
-	const handleEditBusiness = (businessId) => {
-		navigate(`/edit-business/${businessId}`);
-	};
+  const hiddenCount = businesses.filter((business) => business.isHidden).length;
+  const visibleBusinesses = useMemo(() => businesses.filter((business) => {
+    const matchesVisibility = visibility === 'all' || (visibility === 'hidden' ? business.isHidden : !business.isHidden);
+    const haystack = [business.name, business.address, business.city, business.category].join(' ').toLowerCase();
+    return matchesVisibility && haystack.includes(query.trim().toLowerCase());
+  }), [businesses, query, visibility]);
 
-	const handleDeleteBusiness = async (businessId) => {
-		if (window.confirm('Are you sure you want to delete this business?')) {
-			try {
-				const response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/locations/${businessId}`, {
-					method: 'DELETE',
-				});
-				if (!response.ok) throw new Error('Unable to delete business');
-				fetchBusinesses(); // Refresh list
-			} catch (error) {
-				console.error('Error deleting business:', error);
-			}
-		}
-	};
+  const changeVisibility = async (business) => {
+    const id = business._id || business.id;
+    setBusyId(id);
+    setNotice('');
+    try {
+      const response = await authenticatedFetch(endpoint + '/' + id + '/visibility', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isHidden: !business.isHidden }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not change visibility.');
+      setBusinesses((current) => current.map((item) => (item._id || item.id) === id ? { ...item, isHidden: !business.isHidden } : item));
+      setNotice(business.isHidden
+        ? business.name + ' is visible again. Resume its menu checks from Menu Monitoring if needed.'
+        : business.name + ' is hidden from the map and its menu checks are paused.');
+    } catch (caught) { setError(caught.message); }
+    finally { setBusyId(''); }
+  };
 
-	if (loading) {
-		return <div className='admin-loading'>Loading businesses...</div>;
-	}
+  const deleteBusiness = async () => {
+    if (!deleting || deleteText !== deleting.name) return;
+    const id = deleting._id || deleting.id;
+    setBusyId(id);
+    setNotice('');
+    try {
+      const response = await authenticatedFetch(endpoint + '/' + id, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not delete the business.');
+      setBusinesses((current) => current.filter((item) => (item._id || item.id) !== id));
+      setDeleting(null);
+      setDeleteText('');
+      setNotice(deleting.name + ' and its saved menu checks were deleted.');
+    } catch (caught) { setError(caught.message); }
+    finally { setBusyId(''); }
+  };
 
-	return (
-		<div className='admin-container'>
-			<header className='admin-header'>
-				<h2 className='admin-title'>VanSippy Admin</h2>
-				<div className='admin-actions'>
-					<button
-						onClick={() => navigate('/add-location')}
-						className='btn-primary'>
-						Add New Business
-					</button>
-					<button
-						onClick={() => navigate('/')}
-						className='btn-secondary'>
-						Back to Map
-					</button>
-				</div>
-			</header>
-			<nav
-				className='admin-tabs'
-				aria-label='Admin sections'>
-				<button
-					type='button'
-					className={section === 'businesses' ? 'active' : ''}
-					onClick={() => setSection('businesses')}>
-					Businesses
-				</button>
-				<button
-					type='button'
-					className={section === 'menus' ? 'active' : ''}
-					onClick={() => setSection('menus')}>
-					Menu Monitoring
-				</button>
-			</nav>
-
-			{section === 'menus' ? (
-				<MenuMonitoring businesses={businesses} />
-			) : (
-				<div className='businesses-list'>
-					{businesses.length === 0 ? (
-						<p>No businesses found.</p>
-					) : (
-						businesses.map((business) => (
-							<div
-								key={business._id || business.id}
-								className='business-card'>
-								<div className='business-info'>
-									<h3>{business.name}</h3>
-									<p>{business.address}</p>
-									<p>{business.category}</p>
-								</div>
-								<div className='business-actions'>
-									<button
-										onClick={() => handleEditBusiness(business._id || business.id)}
-										className='btn-edit'>
-										Edit
-									</button>
-									<button
-										onClick={() => handleDeleteBusiness(business._id || business.id)}
-										className='btn-delete'>
-										Delete
-									</button>
-								</div>
-							</div>
-						))
-					)}
-				</div>
-			)}
-		</div>
-	);
+  return (
+    <div className='admin-shell'>
+      <aside className='admin-sidebar'>
+        <div className='admin-brand'><span className='admin-brand-mark'>V</span><span><strong>VanSippy</strong><small>Operations</small></span></div>
+        <div className='admin-nav-label'>WORKSPACE</div>
+        <nav aria-label='Admin sections' className='admin-navigation'>
+          <button type='button' className={section === 'businesses' ? 'is-current' : ''} onClick={() => setSection('businesses')}><FiMapPin /> Businesses <span>{businesses.length}</span></button>
+          <button type='button' className={section === 'menus' ? 'is-current' : ''} onClick={() => setSection('menus')}><FiActivity /> Menu monitoring</button>
+        </nav>
+        <div className='admin-sidebar-footer'><span className='admin-online-dot' /> Admin workspace<button type='button' onClick={() => navigate('/')}><FiArrowLeft /> Back to VanSippy</button></div>
+      </aside>
+      <main className='admin-main'>
+        <div className='admin-topbar'><span>Workspace <span className='admin-topbar-divider'>/</span> {section === 'businesses' ? 'Businesses' : 'Menu monitoring'}</span><span className='admin-topbar-label'>VANSIPPY ADMIN</span></div>
+        {error && <div className='admin-message is-error' role='alert'>{error}<button type='button' onClick={() => setError('')}>Dismiss</button></div>}
+        {notice && <div className='admin-message is-success' role='status'>{notice}<button type='button' onClick={() => setNotice('')}>Dismiss</button></div>}
+        {section === 'menus' ? <MenuMonitoring businesses={businesses.filter((business) => !business.isHidden)} /> : <>
+          <header className='admin-page-header'><div><span className='admin-kicker'>VENUE DIRECTORY</span><h1>Businesses</h1><p>Manage what appears on VanSippy and keep your venue list current.</p></div><button type='button' className='btn-primary' onClick={() => navigate('/add-location')}><FiPlus /> Add business</button></header>
+          <div className='admin-overview'><div><span>Published</span><strong>{businesses.length - hiddenCount}</strong><small>Visible on VanSippy</small></div><div><span>Hidden</span><strong>{hiddenCount}</strong><small>Off the map and paused</small></div><div><span>Total records</span><strong>{businesses.length}</strong><small>Including hidden venues</small></div></div>
+          <section className='admin-directory'>
+            <div className='admin-directory-head'><div><h2>Venue directory</h2><p>Search, edit, hide or permanently remove a business.</p></div><span>{visibleBusinesses.length} shown</span></div>
+            <div className='admin-toolbar'><label className='admin-search'><FiSearch /><input aria-label='Search businesses' type='search' placeholder='Search name, address, category…' value={query} onChange={(event) => setQuery(event.target.value)} /></label><div className='admin-segments' role='group' aria-label='Filter businesses'><button type='button' className={visibility === 'active' ? 'is-selected' : ''} onClick={() => setVisibility('active')}>Published</button><button type='button' className={visibility === 'hidden' ? 'is-selected' : ''} onClick={() => setVisibility('hidden')}>Hidden {hiddenCount > 0 && <span>{hiddenCount}</span>}</button><button type='button' className={visibility === 'all' ? 'is-selected' : ''} onClick={() => setVisibility('all')}>All</button></div></div>
+            {loading ? <p className='admin-empty'>Loading businesses…</p> : visibleBusinesses.length === 0 ? <p className='admin-empty'>No businesses match this view.</p> : <div className='admin-table-wrap'><table className='admin-table'><thead><tr><th>Business</th><th>Location</th><th>Status</th><th>Website</th><th>Actions</th></tr></thead><tbody>{visibleBusinesses.map((business) => { const id = business._id || business.id; return <tr key={id}><td><div className='admin-business-cell'><span className='admin-business-avatar'>{business.name?.slice(0, 1).toUpperCase() || 'V'}</span><span><strong>{business.name}</strong><small>{business.category || 'Business'}</small></span></div></td><td><strong>{business.address}</strong><small>{business.city || 'Vancouver'}</small></td><td><span className={'admin-status ' + (business.isHidden ? 'is-hidden' : '')}><span />{business.isHidden ? 'Hidden' : 'Published'}</span></td><td>{business.website ? <a href={business.website} target='_blank' rel='noopener noreferrer'>Open site <FiExternalLink /></a> : <span className='admin-muted'>No website</span>}</td><td><div className='admin-row-actions'><button type='button' className='admin-edit-action' onClick={() => navigate('/edit-business/' + id)}>Edit</button><button type='button' disabled={busyId === id} title={business.isHidden ? 'Show on VanSippy' : 'Hide from VanSippy'} onClick={() => changeVisibility(business)}>{business.isHidden ? <FiEye /> : <FiEyeOff />} <span>{business.isHidden ? 'Show' : 'Hide'}</span></button><button type='button' className='admin-delete-action' title='Delete permanently' onClick={() => { setDeleting(business); setDeleteText(''); }}><FiTrash2 /><span>Delete</span></button></div></td></tr>; })}</tbody></table></div>}
+          </section>
+        </>}
+      </main>
+      {deleting && <div className='admin-modal-backdrop' onMouseDown={(event) => { if (event.target === event.currentTarget && !busyId) setDeleting(null); }}><div className='admin-modal' role='dialog' aria-modal='true' aria-labelledby='admin-delete-title'><span className='admin-modal-icon'><FiTrash2 /></span><h2 id='admin-delete-title'>Delete {deleting.name}?</h2><p>This permanently removes the business, its menu source, and saved menu checks. This cannot be undone. If the venue may reopen, use <strong>Hide</strong> instead.</p><label>Type <strong>{deleting.name}</strong> to confirm<input autoFocus value={deleteText} onChange={(event) => setDeleteText(event.target.value)} /></label><div className='admin-modal-actions'><button type='button' className='btn-secondary' disabled={Boolean(busyId)} onClick={() => setDeleting(null)}>Cancel</button><button type='button' className='admin-confirm-delete' disabled={deleteText !== deleting.name || Boolean(busyId)} onClick={deleteBusiness}>{busyId ? 'Deleting…' : 'Delete permanently'}</button></div></div></div>}
+    </div>
+  );
 }
 
 export default Admin;

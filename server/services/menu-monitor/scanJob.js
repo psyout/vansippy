@@ -46,7 +46,7 @@ const performScan = async (run, monitorId) => {
 	}
 	const query = { active: true };
 	if (monitorId) query._id = monitorId;
-	const monitors = await MenuMonitor.find(query).populate('location');
+	const monitors = (await MenuMonitor.find(query).populate('location')).filter((monitor) => monitor.location && !monitor.location.isHidden);
 	run.total = monitors.length;
 	await run.save();
 	for (const monitor of monitors) {

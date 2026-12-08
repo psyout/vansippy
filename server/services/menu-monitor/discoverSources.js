@@ -40,7 +40,7 @@ export const candidateMenuUrls = async (website) => {
 
 export const discoverMenuSources = async ({ limit = 8, force = false } = {}) => {
 	const [locations, monitors, attempts] = await Promise.all([
-		Location.find().select('name website').lean(),
+		Location.find({ isHidden: { $ne: true } }).select('name website').lean(),
 		MenuMonitor.find().select('location').lean(),
 		MenuSourceDiscovery.find().lean(),
 	]);

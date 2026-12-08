@@ -4,6 +4,7 @@ import AddLocation from './AddLocation';
 import BusinessImageManager from '../../components/BusinessImageManager/BusinessImageManager';
 import GooglePlaceMatcher from '../../components/GooglePlaceMatcher/GooglePlaceMatcher';
 import './EditBusiness.scss';
+import { authenticatedFetch } from '../../utils/auth';
 
 function EditBusiness() {
 	const { id } = useParams();
@@ -19,11 +20,8 @@ function EditBusiness() {
 			try {
 				setLoading(true);
 				setError(null);
-				const url = `${process.env.REACT_APP_SERVER_URL}/api/locations`;
-				const isLocalBackend = (process.env.REACT_APP_SERVER_URL || '').includes('localhost');
-				const response = await fetch(url, {
-					...(isLocalBackend ? { credentials: 'include' } : {}),
-				});
+				const url = `${process.env.REACT_APP_SERVER_URL}/api/locations/admin`;
+				const response = await authenticatedFetch(url);
 
 				if (!response.ok) {
 					throw new Error(`Failed to fetch businesses (${response.status})`);

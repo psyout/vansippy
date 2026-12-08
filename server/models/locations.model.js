@@ -78,6 +78,7 @@ const locationSchema = new mongoose.Schema(
 		},
 
 		category: String,
+		isHidden: { type: Boolean, default: false, index: true },
 
 		hours: {
 			type: Map,

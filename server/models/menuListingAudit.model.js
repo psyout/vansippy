@@ -21,6 +21,7 @@ const menuListingAuditSchema = new mongoose.Schema(
 		location: { type: mongoose.Schema.Types.ObjectId, ref: 'Location', required: true, index: true },
 		snapshot: { type: mongoose.Schema.Types.ObjectId, ref: 'MenuSnapshot', required: true },
 		listingHash: { type: String, required: true },
+		auditVersion: { type: Number, default: 1 },
 		sourceUrl: { type: String, required: true },
 		issues: { type: [issueSchema], default: [] },
 		model: String,

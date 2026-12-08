@@ -16,12 +16,12 @@ router.use(requireAuth, requireAdmin);
 router.get('/', async (req, res, next) => {
 	try {
 		const [monitors, locations, discoveries, runs] = await Promise.all([
-			MenuMonitor.find().populate('location', 'name address hours food drinks').sort({ createdAt: -1 }).lean(),
-			Location.find().select('name website').sort({ name: 1 }).lean(),
+			MenuMonitor.find().populate('location', 'name address hours food drinks updatedAt isHidden').sort({ createdAt: -1 }).lean(),
+			Location.find({ isHidden: { $ne: true } }).select('name website').sort({ name: 1 }).lean(),
 			MenuSourceDiscovery.find().lean(),
 			MenuScanRun.find().sort({ startedAt: -1 }).limit(8).lean(),
 		]);
-		const monitoredLocations = new Set(monitors.filter((monitor) => monitor.active).map((monitor) => String(monitor.location?._id || monitor.location)));
+		const monitoredLocations = new Set(monitors.filter((monitor) => monitor.active && !monitor.location?.isHidden).map((monitor) => String(monitor.location?._id || monitor.location)));
 		const discoveryByLocation = new Map(discoveries.map((discovery) => [String(discovery.location), discovery]));
 		const ids = monitors.map((monitor) => monitor._id);
 		const audits = ids.length ? await MenuListingAudit.aggregate([
@@ -50,9 +50,11 @@ router.get('/', async (req, res, next) => {
 					lastAttemptAt: discovery?.website === location.website ? discovery.lastAttemptAt : null,
 				};
 			}),
-			monitors: monitors.map((monitor) => {
+			monitors: monitors.filter((monitor) => monitor.location && !monitor.location.isHidden).map((monitor) => {
 				const latest = latestByMonitor.get(String(monitor._id));
-				const stale = Boolean(latest && (!monitor.location || monitor.lastError || latest.listingHash !== hashListing(listingForAudit(monitor.location))));
+				const hashChanged = Boolean(latest && monitor.location && latest.listingHash !== hashListing(listingForAudit(monitor.location)));
+				const editedAfterAudit = Boolean(latest && monitor.location?.updatedAt && new Date(monitor.location.updatedAt) > new Date(latest.createdAt));
+				const stale = Boolean(latest && (!monitor.location || monitor.lastError || (hashChanged && (latest.auditVersion >= 2 || editedAfterAudit))));
 				return {
 				id: String(monitor._id),
 				locationId: String(monitor.location?._id || monitor.location),
@@ -98,7 +100,7 @@ router.post('/', async (req, res, next) => {
 		if (!mongoose.Types.ObjectId.isValid(locationId) || typeof url !== 'string' || url.length > 2000) {
 			return res.status(400).json({ success: false, message: 'Select a business and enter a valid menu URL.' });
 		}
-		if (!await Location.exists({ _id: locationId })) return res.status(404).json({ success: false, message: 'Business not found.' });
+		if (!await Location.exists({ _id: locationId, isHidden: { $ne: true } })) return res.status(404).json({ success: false, message: 'Published business not found.' });
 		const normalizedUrl = (await assertPublicHttpUrl(url.trim())).href;
 		const monitor = await MenuMonitor.findOneAndUpdate(
 			{ location: locationId, url: normalizedUrl },
@@ -119,6 +121,8 @@ router.patch('/:id', async (req, res, next) => {
 		if (!mongoose.Types.ObjectId.isValid(req.params.id) || typeof req.body?.active !== 'boolean') {
 			return res.status(400).json({ success: false, message: 'Invalid monitor update.' });
 		}
+		const existing = await MenuMonitor.findById(req.params.id).populate('location', 'isHidden');
+		if (req.body.active && existing?.location?.isHidden) return res.status(409).json({ success: false, message: 'Show this business before resuming its menu checks.' });
 		const monitor = await MenuMonitor.findByIdAndUpdate(req.params.id, { active: req.body.active }, { new: true });
 		if (!monitor) return res.status(404).json({ success: false, message: 'Monitor not found.' });
 		return res.json({ success: true, data: { id: monitor.id, active: monitor.active } });

@@ -5,6 +5,8 @@ import {
    deleteLocation,
    getLocationById,
    getLocations,
+   getAdminLocations,
+   setLocationVisibility,
    updateLocation,
 } from "../controllers/location.controller.js";
 import { requireAdmin, requireAuth } from "../middleware/requireAuth.js";
@@ -25,6 +27,8 @@ const router = express.Router();
 
 // Router to get all locations
 router.get("/", getLocations);
+router.get("/admin", requireAuth, requireAdmin, getAdminLocations);
+router.patch("/:id/visibility", requireAuth, requireAdmin, setLocationVisibility);
 
 // Router to get a single location
 router.get("/:id", getLocationById);
