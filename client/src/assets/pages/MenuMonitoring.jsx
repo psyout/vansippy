@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../../utils/auth';
 import './MenuMonitoring.scss';
-import { FiActivity, FiArrowUpRight, FiPlay, FiSearch, FiSettings } from 'react-icons/fi';
+import { FiActivity, FiArrowUpRight, FiExternalLink, FiPlay, FiSearch, FiSettings } from 'react-icons/fi';
 
 const apiUrl = `${process.env.REACT_APP_SERVER_URL}/api/menu-monitors`;
 const dateText = (value) => (value ? new Date(value).toLocaleString() : 'Never');
@@ -195,12 +195,7 @@ function MenuMonitoring({ businesses }) {
 
 					{showSetup && (
 						<div className='menu-monitoring-setup'>
-							<h2>Override a menu source</h2>
-							<ol>
-								<li>Automatic discovery checks each business’s saved website for a happy-hour menu.</li>
-								<li>If its website is broken or ambiguous, choose the business and enter a working restaurant menu URL here.</li>
-								<li>The next daily scan reads the source and checks the listing.</li>
-							</ol>
+							<div className='menu-monitoring-setup-intro'><span className='menu-monitoring-eyebrow'>MENU SOURCES</span><h2>Set a menu source</h2><p>Link the official happy-hour menu when automatic discovery cannot find it.</p></div>
 							<form onSubmit={addMonitor}>
 								<label>
 									VanSippy business
@@ -243,19 +238,17 @@ function MenuMonitoring({ businesses }) {
 						<ul>
 							{unmonitored.map((business) => (
 								<li key={business.id}>
-									<strong>{business.name}</strong> ·{' '}
-									{business.reason || (business.status === 'awaiting_discovery' ? 'Awaiting automatic discovery' : 'No verified source found')}
+									<span><strong>{business.name}</strong><small>{business.reason || (business.status === 'awaiting_discovery' ? 'Awaiting automatic discovery' : 'No verified source found')}</small></span>
 									{business.website && (
-										<>
-											{' '}
-											·{' '}
 											<a
+												className='menu-monitoring-site-icon'
 												href={business.website}
 												target='_blank'
-												rel='noopener noreferrer'>
-												Saved website ↗
+												rel='noopener noreferrer'
+												aria-label={`Open saved website for ${business.name}`}
+												title='Open saved website'>
+												<FiExternalLink aria-hidden='true' />
 											</a>
-										</>
 									)}
 								</li>
 							))}

@@ -33,11 +33,11 @@
 .admin-brand small { margin-top: 3px; color: #bcb3cd; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 .admin-nav-label { padding: 0 14px 11px; color: #8e829f; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
 .admin-navigation { display: grid; gap: 5px; }
-.admin-navigation button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 13px; border: 0; border-radius: 10px; background: transparent; color: #c7bfd5; text-align: left; font-size: 14px; font-weight: 650; }
-.admin-navigation button svg { flex: none; font-size: 18px; }
+.admin-navigation button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border: 0; border-radius: 9px; background: transparent; color: #c7bfd5; text-align: left; font-size: 13px; font-weight: 650; }
+.admin-navigation button svg { flex: none; font-size: 16px; }
 .admin-navigation button span { margin-left: auto; padding: 2px 7px; border-radius: 6px; background: #3c3151; color: #e8defb; font-size: 11px; }
 .admin-navigation button:hover, .admin-navigation button.is-current { background: #44315d; color: #fff; }
-.admin-navigation button.is-current { box-shadow: inset 3px 0 #b48cf8; }
+.admin-navigation button.is-current { box-shadow: none; }
 .admin-sidebar-footer { margin-top: auto; padding: 18px 12px 0; border-top: 1px solid #463c57; color: #c6bdd5; font-size: 12px; }
 .admin-online-dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #70d5a3; }
 .admin-sidebar-footer button { display: flex; align-items: center; gap: 8px; margin-top: 17px; padding: 0; border: 0; background: none; color: #e7d8ff; font-size: 12px; font-weight: 700; }
@@ -155,7 +155,7 @@
 .admin-navigation button { color: #675e74; }
 .admin-navigation button span { background: #eeeaf5; color: #6d587f; }
 .admin-navigation button:hover, .admin-navigation button.is-current { background: #f0ebf9; color: #4e3293; }
-.admin-navigation button.is-current { box-shadow: inset 3px 0 #6d4db4; }
+.admin-navigation button.is-current { box-shadow: none; }
 .admin-sidebar-footer { border-color: #eeeaf3; color: #81778f; }
 .admin-sidebar-footer button { color: #6042a6; }
 .admin-page-header .btn-primary { align-self: center; white-space: nowrap; }
@@ -168,7 +168,7 @@
   .admin-brand strong { font-size: 15px; }
   .admin-brand small { display: none; }
   .admin-navigation button { border-radius: 0; padding: 10px 8px; }
-  .admin-navigation button.is-current { box-shadow: inset 0 -2px #6d4db4; }
+  .admin-navigation button.is-current { box-shadow: none; }
   .admin-topbar { display: none; }
   .admin-main { padding-top: 22px; }
   .admin-page-header { margin-bottom: 22px; align-items: center; }
@@ -223,7 +223,7 @@
 .admin-navigation button { color: #626a67; }
 .admin-navigation button span { background: #edf3ef; color: #557262; }
 .admin-navigation button:hover, .admin-navigation button.is-current { background: #eaf5ee; color: #166842; }
-.admin-navigation button.is-current { box-shadow: inset 3px 0 #2a9d70; }
+.admin-navigation button.is-current { box-shadow: none; }
 .admin-sidebar-footer button { color: #176f4d; }
 .admin-kicker { color: #198457; }
 .admin-shell .btn-primary { border-color: #171a1a; background: #171a1a; box-shadow: none; }
@@ -250,6 +250,6 @@
 .admin-api-notice { background: #eaf5ee; color: #286c4c; }
 @media (max-width: 760px) {
   .admin-sidebar { border-color: #e7ebe8; }
-  .admin-navigation button.is-current { box-shadow: inset 0 -2px #2a9d70; }
+  .admin-navigation button.is-current { box-shadow: none; }
   .admin-row-actions button { background: #f3f7f4; }
 }
