@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiActivity, FiArrowLeft, FiExternalLink, FiEye, FiEyeOff, FiMapPin, FiPlus, FiSearch, FiTrash2 } from 'react-icons/fi';
+import { FiActivity, FiArrowLeft, FiExternalLink, FiEye, FiEyeOff, FiLogOut, FiMapPin, FiPlus, FiSearch, FiTrash2 } from 'react-icons/fi';
 import './Admin.scss';
-import { authenticatedFetch } from '../../utils/auth';
+import { authenticatedFetch, signOut } from '../../utils/auth';
 import MenuMonitoring from './MenuMonitoring';
 
 const endpoint = (process.env.REACT_APP_SERVER_URL || '') + '/api/locations';
@@ -20,7 +20,20 @@ function Admin() {
   const [deleting, setDeleting] = useState(null);
   const [deleteText, setDeleteText] = useState('');
   const [visibilityAvailable, setVisibilityAvailable] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    setError('');
+    try {
+      await signOut();
+      navigate('/business-login', { replace: true });
+    } catch (caught) {
+      setError(caught.message || 'Could not log out.');
+      setLoggingOut(false);
+    }
+  };
 
   const fetchBusinesses = async () => {
     try {
@@ -96,13 +109,13 @@ function Admin() {
   return (
     <div className='admin-shell'>
       <aside className='admin-sidebar'>
-        <div className='admin-brand'><span className='admin-brand-mark'>V</span><span><strong>VanSippy</strong><small>Operations</small></span></div>
+        <div className='admin-brand'><span className='admin-brand-mark'>V</span><span><strong>VanSippy</strong><small>Operations</small></span><button type='button' className='admin-mobile-logout' onClick={handleLogout} disabled={loggingOut}><FiLogOut /> Log out</button></div>
         <div className='admin-nav-label'>WORKSPACE</div>
         <nav aria-label='Admin sections' className='admin-navigation'>
           <button type='button' className={section === 'businesses' ? 'is-current' : ''} onClick={() => setSection('businesses')}><FiMapPin /> Businesses <span>{businesses.length}</span></button>
           <button type='button' className={section === 'menus' ? 'is-current' : ''} onClick={() => setSection('menus')}><FiActivity /> Menu monitoring</button>
         </nav>
-        <div className='admin-sidebar-footer'><span className='admin-online-dot' /> Admin workspace<button type='button' onClick={() => navigate('/')}><FiArrowLeft /> Back to VanSippy</button></div>
+        <div className='admin-sidebar-footer'><span className='admin-online-dot' /> Admin workspace<button type='button' onClick={() => navigate('/')}><FiArrowLeft /> Back to VanSippy</button><button type='button' onClick={handleLogout} disabled={loggingOut}><FiLogOut /> {loggingOut ? 'Logging out…' : 'Log out'}</button></div>
       </aside>
       <main className='admin-main'>
         <div className='admin-topbar'><span>Workspace <span className='admin-topbar-divider'>/</span> {section === 'businesses' ? 'Businesses' : 'Menu monitoring'}</span><span className='admin-topbar-label'>VANSIPPY ADMIN</span></div>

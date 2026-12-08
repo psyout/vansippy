@@ -26,6 +26,7 @@
   color: #fff;
 }
 .admin-brand { display: flex; align-items: center; gap: 12px; padding: 0 13px 38px; }
+.admin-mobile-logout { display: none; }
 .admin-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #a47af5; color: #211a32; font-size: 23px; font-weight: 900; }
 .admin-brand strong, .admin-brand small { display: block; line-height: 1.2; }
 .admin-brand strong { font-size: 18px; letter-spacing: -.03em; }
@@ -40,6 +41,7 @@
 .admin-sidebar-footer { margin-top: auto; padding: 18px 12px 0; border-top: 1px solid #463c57; color: #c6bdd5; font-size: 12px; }
 .admin-online-dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #70d5a3; }
 .admin-sidebar-footer button { display: flex; align-items: center; gap: 8px; margin-top: 17px; padding: 0; border: 0; background: none; color: #e7d8ff; font-size: 12px; font-weight: 700; }
+.admin-sidebar-footer button:last-child { margin-top: 12px; }
 .admin-main { min-width: 0; padding: 0 44px 64px; }
 .admin-topbar { display: flex; justify-content: space-between; align-items: center; height: 73px; margin: 0 -44px 42px; padding: 0 44px; border-bottom: 1px solid var(--admin-line); background: #fff; color: #776f84; font-size: 12px; font-weight: 650; }
 .admin-topbar-divider { margin: 0 10px; color: #c1bacd; }
@@ -122,6 +124,7 @@
   .admin-shell { display: block; }
   .admin-sidebar { position: relative; height: auto; padding: 14px 16px 10px; }
   .admin-brand { padding: 0 0 13px; }
+  .admin-mobile-logout { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 7px 9px; border: 1px solid #e1e8e2; border-radius: 7px; background: #fff; color: #48584d; font-size: 11px; font-weight: 750; }
   .admin-nav-label, .admin-sidebar-footer { display: none; }
   .admin-navigation { display: flex; gap: 7px; }
   .admin-navigation button { width: auto; padding: 9px 11px; font-size: 12px; }
