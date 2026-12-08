@@ -21,7 +21,8 @@ function EditBusiness() {
 				setLoading(true);
 				setError(null);
 				const url = `${process.env.REACT_APP_SERVER_URL}/api/locations/admin`;
-				const response = await authenticatedFetch(url);
+				let response = await authenticatedFetch(url);
+				if (response.status === 400) response = await authenticatedFetch(`${process.env.REACT_APP_SERVER_URL}/api/locations`);
 
 				if (!response.ok) {
 					throw new Error(`Failed to fetch businesses (${response.status})`);

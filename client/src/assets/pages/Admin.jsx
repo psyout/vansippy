@@ -15,15 +15,24 @@ function Admin() {
   const [section, setSection] = useState('businesses');
   const [query, setQuery] = useState('');
   const [visibility, setVisibility] = useState('active');
+  const [displayLimit, setDisplayLimit] = useState(20);
   const [busyId, setBusyId] = useState('');
   const [deleting, setDeleting] = useState(null);
   const [deleteText, setDeleteText] = useState('');
+  const [visibilityAvailable, setVisibilityAvailable] = useState(true);
   const navigate = useNavigate();
 
   const fetchBusinesses = async () => {
     try {
-      const response = await authenticatedFetch(endpoint + '/admin');
-      const result = await response.json();
+      let response = await authenticatedFetch(endpoint + '/admin');
+      let result = await response.json();
+      if (response.status === 400 && result.message === 'Invalid ID format') {
+        response = await authenticatedFetch(endpoint);
+        result = await response.json();
+        setVisibilityAvailable(false);
+      } else {
+        setVisibilityAvailable(true);
+      }
       if (!response.ok) throw new Error(result.message || 'Could not load businesses.');
       setBusinesses(result.data || []);
       setError('');
@@ -44,6 +53,10 @@ function Admin() {
   }), [businesses, query, visibility]);
 
   const changeVisibility = async (business) => {
+    if (!visibilityAvailable) {
+      setError('The Hostinger API update is still pending. Hiding businesses will be available after it is deployed.');
+      return;
+    }
     const id = business._id || business.id;
     setBusyId(id);
     setNotice('');
@@ -96,12 +109,14 @@ function Admin() {
         {error && <div className='admin-message is-error' role='alert'>{error}<button type='button' onClick={() => setError('')}>Dismiss</button></div>}
         {notice && <div className='admin-message is-success' role='status'>{notice}<button type='button' onClick={() => setNotice('')}>Dismiss</button></div>}
         {section === 'menus' ? <MenuMonitoring businesses={businesses.filter((business) => !business.isHidden)} /> : <>
-          <header className='admin-page-header'><div><span className='admin-kicker'>VENUE DIRECTORY</span><h1>Businesses</h1><p>Manage what appears on VanSippy and keep your venue list current.</p></div><button type='button' className='btn-primary' onClick={() => navigate('/add-location')}><FiPlus /> Add business</button></header>
+          <header className='admin-page-header'><div><span className='admin-kicker'>VENUE DIRECTORY</span><h1>Businesses</h1><p>Keep the public venue list accurate.</p></div><button type='button' className='btn-primary' onClick={() => navigate('/add-location')}><FiPlus /> Add business</button></header>
           <div className='admin-overview'><div><span>Published</span><strong>{businesses.length - hiddenCount}</strong><small>Visible on VanSippy</small></div><div><span>Hidden</span><strong>{hiddenCount}</strong><small>Off the map and paused</small></div><div><span>Total records</span><strong>{businesses.length}</strong><small>Including hidden venues</small></div></div>
           <section className='admin-directory'>
-            <div className='admin-directory-head'><div><h2>Venue directory</h2><p>Search, edit, hide or permanently remove a business.</p></div><span>{visibleBusinesses.length} shown</span></div>
-            <div className='admin-toolbar'><label className='admin-search'><FiSearch /><input aria-label='Search businesses' type='search' placeholder='Search name, address, category…' value={query} onChange={(event) => setQuery(event.target.value)} /></label><div className='admin-segments' role='group' aria-label='Filter businesses'><button type='button' className={visibility === 'active' ? 'is-selected' : ''} onClick={() => setVisibility('active')}>Published</button><button type='button' className={visibility === 'hidden' ? 'is-selected' : ''} onClick={() => setVisibility('hidden')}>Hidden {hiddenCount > 0 && <span>{hiddenCount}</span>}</button><button type='button' className={visibility === 'all' ? 'is-selected' : ''} onClick={() => setVisibility('all')}>All</button></div></div>
-            {loading ? <p className='admin-empty'>Loading businesses…</p> : visibleBusinesses.length === 0 ? <p className='admin-empty'>No businesses match this view.</p> : <div className='admin-table-wrap'><table className='admin-table'><thead><tr><th>Business</th><th>Location</th><th>Status</th><th>Website</th><th>Actions</th></tr></thead><tbody>{visibleBusinesses.map((business) => { const id = business._id || business.id; return <tr key={id}><td><div className='admin-business-cell'><span className='admin-business-avatar'>{business.name?.slice(0, 1).toUpperCase() || 'V'}</span><span><strong>{business.name}</strong><small>{business.category || 'Business'}</small></span></div></td><td><strong>{business.address}</strong><small>{business.city || 'Vancouver'}</small></td><td><span className={'admin-status ' + (business.isHidden ? 'is-hidden' : '')}><span />{business.isHidden ? 'Hidden' : 'Published'}</span></td><td>{business.website ? <a href={business.website} target='_blank' rel='noopener noreferrer'>Open site <FiExternalLink /></a> : <span className='admin-muted'>No website</span>}</td><td><div className='admin-row-actions'><button type='button' className='admin-edit-action' onClick={() => navigate('/edit-business/' + id)}>Edit</button><button type='button' disabled={busyId === id} title={business.isHidden ? 'Show on VanSippy' : 'Hide from VanSippy'} onClick={() => changeVisibility(business)}>{business.isHidden ? <FiEye /> : <FiEyeOff />} <span>{business.isHidden ? 'Show' : 'Hide'}</span></button><button type='button' className='admin-delete-action' title='Delete permanently' onClick={() => { setDeleting(business); setDeleteText(''); }}><FiTrash2 /><span>Delete</span></button></div></td></tr>; })}</tbody></table></div>}
+            <div className='admin-directory-head'><div><h2>All venues</h2><p>{visibleBusinesses.length} {visibleBusinesses.length === 1 ? 'business' : 'businesses'} in this view</p></div></div>
+            {!visibilityAvailable && <p className='admin-api-notice'>Hide and delete will be available when the Hostinger API update is published.</p>}
+            <div className='admin-toolbar'><label className='admin-search'><FiSearch /><input aria-label='Search businesses' type='search' placeholder='Search name or address…' value={query} onChange={(event) => { setQuery(event.target.value); setDisplayLimit(20); }} /></label><div className='admin-segments' role='group' aria-label='Filter businesses'><button type='button' className={visibility === 'active' ? 'is-selected' : ''} onClick={() => { setVisibility('active'); setDisplayLimit(20); }}>Published</button><button type='button' className={visibility === 'hidden' ? 'is-selected' : ''} onClick={() => { setVisibility('hidden'); setDisplayLimit(20); }}>Hidden {hiddenCount > 0 && <span>{hiddenCount}</span>}</button><button type='button' className={visibility === 'all' ? 'is-selected' : ''} onClick={() => { setVisibility('all'); setDisplayLimit(20); }}>All</button></div></div>
+            {loading ? <p className='admin-empty'>Loading businesses…</p> : visibleBusinesses.length === 0 ? <p className='admin-empty'>No businesses match this view.</p> : <div className='admin-table-wrap'><table className='admin-table'><thead><tr><th>Business</th><th>Location</th><th>Status</th><th>Website</th><th>Actions</th></tr></thead><tbody>{visibleBusinesses.slice(0, displayLimit).map((business) => { const id = business._id || business.id; return <tr key={id}><td data-label='Business'><div className='admin-business-cell'><span className='admin-business-avatar'>{business.name?.slice(0, 1).toUpperCase() || 'V'}</span><span><strong>{business.name}</strong><small>{business.category || 'Business'}</small></span></div></td><td data-label='Location'><strong>{business.address}</strong><small>{business.city || 'Vancouver'}</small></td><td data-label='Status'><span className={'admin-status ' + (business.isHidden ? 'is-hidden' : '')}><span />{business.isHidden ? 'Hidden' : 'Published'}</span></td><td data-label='Website'>{business.website ? <a href={business.website} target='_blank' rel='noopener noreferrer'>Open site <FiExternalLink /></a> : <span className='admin-muted'>No website</span>}</td><td data-label='Actions'><div className='admin-row-actions'><button type='button' className='admin-edit-action' onClick={() => navigate('/edit-business/' + id)}>Edit</button><button type='button' disabled={busyId === id || !visibilityAvailable} title={business.isHidden ? 'Show on VanSippy' : 'Hide from VanSippy'} onClick={() => changeVisibility(business)}>{business.isHidden ? <FiEye /> : <FiEyeOff />} <span>{business.isHidden ? 'Show' : 'Hide'}</span></button><button type='button' className='admin-delete-action' disabled={!visibilityAvailable} title='Delete permanently' onClick={() => { setDeleting(business); setDeleteText(''); }}><FiTrash2 /><span>Delete</span></button></div></td></tr>; })}</tbody></table></div>}
+            {visibleBusinesses.length > displayLimit && <button type='button' className='admin-show-more' onClick={() => setDisplayLimit((count) => count + 20)}>Show 20 more businesses</button>}
           </section>
         </>}
       </main>
