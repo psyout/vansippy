@@ -11,7 +11,7 @@ const monitorId = process.argv.includes('--monitor') ? process.argv[process.argv
 try {
 	await connectDB();
 	if (monitorId && !await MenuMonitor.exists({ _id: monitorId, active: true })) throw new Error('Active monitor not found.');
-	const launched = await launchMenuScan({ trigger: 'scheduled', monitorId });
+	const launched = await launchMenuScan({ trigger: monitorId ? 'manual' : 'scheduled', monitorId });
 	if (launched.conflict) {
 		console.log('A menu scan is already running.');
 	} else {

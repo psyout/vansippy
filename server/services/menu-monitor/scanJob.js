@@ -60,7 +60,9 @@ const performScan = async (run, monitorId) => {
 			await addEvent(run, {
 				name,
 				status: result.listingIssues ? 'needs_review' : 'matched',
-				detail: result.listingIssues ? `${result.listingIssues} suggested update${result.listingIssues === 1 ? '' : 's'}` : 'No listing changes found',
+				detail: result.listingAlertError
+					? `${result.listingIssues} suggested update${result.listingIssues === 1 ? '' : 's'}; email failed: ${result.listingAlertError}`
+					: result.listingIssues ? `${result.listingIssues} suggested update${result.listingIssues === 1 ? '' : 's'}` : 'No listing changes found',
 			});
 			console.log(JSON.stringify(result));
 		} catch (error) {
