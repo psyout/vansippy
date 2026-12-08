@@ -26,6 +26,34 @@
 	}
 }
 
+.menu-monitoring-heading-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.65rem;
+}
+
+.menu-monitoring-secondary {
+	padding: 0.7rem 1rem;
+	border: 1px solid #cac5d8;
+	border-radius: 8px;
+	background: #fff;
+	color: #44306b;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.menu-monitoring-eyebrow {
+	display: block;
+	margin-bottom: 0.35rem;
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: #8369bd;
+}
+
 .menu-monitoring-title {
 	color: #2b2840;
 	font-family: var(--font-primary);
@@ -60,6 +88,7 @@
 		border: 1px solid #e1dfe8;
 		border-radius: 8px;
 		padding: 1rem;
+		box-shadow: 0 5px 18px rgba(37, 30, 61, 0.035);
 	}
 	strong {
 		display: block;
@@ -71,12 +100,136 @@
 	}
 }
 
+.menu-monitoring-run {
+	margin-bottom: 1.5rem;
+	padding: 1.4rem;
+	border-radius: 12px;
+	background: #262039;
+	color: #fff;
+	box-shadow: 0 12px 30px rgba(30, 21, 49, 0.13);
+	.menu-monitoring-eyebrow { color: #c8b3f3; }
+	h3 { margin: 0 0 0.4rem; font-size: 1.18rem; }
+	p { margin: 0; color: #e1dceb; }
+	progress {
+		width: 100%;
+		height: 0.55rem;
+		margin: 1.2rem 0 0;
+		accent-color: #b698ee;
+	}
+	.menu-monitoring-failure { margin-top: 1rem; }
+}
+
+.menu-monitoring-run-heading,
+.menu-monitoring-section-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+}
+
+.menu-monitoring-live {
+	flex: none;
+	padding: 0.35rem 0.7rem;
+	border-radius: 100px;
+	background: #4b3e68;
+	color: #e9dcff;
+	font-size: 0.78rem;
+	font-weight: 800;
+}
+
+.menu-monitoring-activity,
+.menu-monitoring-history {
+	margin-top: 1.2rem;
+	padding-top: 1rem;
+	border-top: 1px solid #514763;
+	summary { cursor: pointer; font-weight: 700; }
+	ol, ul { margin: 0.9rem 0 0; padding: 0; list-style: none; }
+	li { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.55rem 0; border-top: 1px solid #3d344e; }
+	li:first-child { border-top: 0; }
+	li span:nth-child(2) { flex: 1; }
+	li small { display: block; margin-top: 0.15rem; color: #d3cbdc; line-height: 1.4; }
+	li time, li > strong { margin-left: auto; flex: none; color: #d3cbdc; font-size: 0.8rem; font-weight: 500; }
+}
+
+.menu-monitoring-event-dot {
+	width: 0.58rem;
+	height: 0.58rem;
+	margin-top: 0.35rem;
+	border-radius: 50%;
+	background: #8e83a6;
+	&.is-needs_review { background: #f0be6b; }
+	&.is-failed, &.is-source_needed { background: #ef8e85; }
+	&.is-matched, &.is-source_found { background: #7bd3a7; }
+}
+
+.menu-monitoring-section-heading {
+	margin: 1.7rem 0 0.85rem;
+	h3 { margin: 0; font-size: 1.12rem; }
+}
+
+.menu-monitoring-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	button {
+		padding: 0.48rem 0.7rem;
+		border: 1px solid #ddd8e6;
+		border-radius: 100px;
+		background: #fff;
+		color: #5b526c;
+		font: inherit;
+		font-size: 0.82rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	button.is-active { border-color: #4c2ea5; background: #f1eafd; color: #432397; }
+}
+
+.menu-monitoring-empty {
+	padding: 1.5rem;
+	border: 1px dashed #d5cede;
+	border-radius: 9px;
+	background: #fff;
+	color: #615e6b;
+}
+
 .menu-monitoring-setup,
 .menu-monitoring-card {
+	box-shadow: 0 5px 18px rgba(37, 30, 61, 0.035);
 	background: white;
 	border: 1px solid #e1dfe8;
 	border-radius: 8px;
 	padding: 1.2rem;
+}
+
+.menu-monitoring-findings {
+	padding: 0.8rem 0.95rem;
+	border-radius: 8px;
+	background: #fffaf0;
+	border: 1px solid #f3e5bf;
+	li { padding: 0.55rem 0; border-top: 1px solid #f1e7d1; list-style: none; }
+	li:first-child { border-top: 0; }
+	ul { padding-left: 0; }
+	li strong { font-weight: 700; }
+	li small { margin-top: 0.25rem; }
+}
+
+.menu-monitoring-card-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	margin-top: 1rem;
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #4c2ea5;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 .menu-monitoring-setup {
@@ -198,8 +351,8 @@
 	color: #8b2819;
 }
 .menu-monitoring-toggle {
-	margin-top: 1rem;
-	padding: 0.35rem 0;
+	margin-top: 0;
+	padding: 0;
 	border: 0;
 	background: none;
 	color: #4c2ea5;
@@ -210,8 +363,11 @@
 
 @media (max-width: 768px) {
 	.menu-monitoring-heading,
-	.menu-monitoring-card-head {
+	.menu-monitoring-card-head,
+	.menu-monitoring-section-heading,
+	.menu-monitoring-run-heading {
 		flex-direction: column;
+		align-items: stretch;
 	}
 	.menu-monitoring-stats {
 		grid-template-columns: repeat(2, minmax(0, 1fr));

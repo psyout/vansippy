@@ -4,6 +4,13 @@ import './MenuMonitoring.scss';
 
 const apiUrl = `${process.env.REACT_APP_SERVER_URL}/api/menu-monitors`;
 const dateText = (value) => (value ? new Date(value).toLocaleString() : 'Never');
+const issueText = (issue) => {
+	if (issue.type === 'hours_mismatch') return `Update happy-hour hours: ${issue.listingValue} → ${issue.sourceValue}`;
+	if (issue.type === 'price_mismatch') return `Review price: ${issue.listingValue} → ${issue.sourceValue}`;
+	if (issue.type === 'item_missing_from_listing') return `Review adding: ${issue.sourceValue}`;
+	return `Review: ${issue.listingValue || issue.sourceValue}`;
+};
+const eventText = (event) => ({ matched: 'Checked', needs_review: 'Needs review', failed: 'Failed', source_found: 'Source found', source_needed: 'Source needed' })[event.status] || event.status;
 
 function MenuMonitoring({ businesses }) {
 	const [data, setData] = useState(null);
@@ -13,6 +20,7 @@ function MenuMonitoring({ businesses }) {
 	const [locationId, setLocationId] = useState('');
 	const [url, setUrl] = useState('');
 	const [showSetup, setShowSetup] = useState(false);
+	const [filter, setFilter] = useState('attention');
 
 	const refresh = useCallback(async () => {
 		try {
@@ -30,6 +38,10 @@ function MenuMonitoring({ businesses }) {
 
 	useEffect(() => {
 		refresh();
+		const timer = window.setInterval(() => {
+			if (document.visibilityState === 'visible') refresh();
+		}, 15000);
+		return () => window.clearInterval(timer);
 	}, [refresh]);
 
 	const monitors = data?.monitors || [];
@@ -39,7 +51,31 @@ function MenuMonitoring({ businesses }) {
 	const unmonitored = data?.unmonitored || [];
 	const failures = active.filter((monitor) => monitor.lastError).length;
 	const discrepancies = active.filter((monitor) => !monitor.lastError && monitor.latestAudit?.issues?.length).length;
-	const pending = active.filter((monitor) => !monitor.lastScannedAt).length;
+	const runs = data?.runs || [];
+	const currentRun = runs.find((run) => run.status === 'running');
+	const latestRun = runs[0];
+	const attentionCount = active.filter((monitor) => monitor.lastError || monitor.latestAudit?.stale || monitor.latestAudit?.issues?.length).length;
+	const visibleMonitors = [...monitors]
+		.filter((monitor) => filter === 'all' || (filter === 'attention' && (monitor.lastError || monitor.latestAudit?.stale || monitor.latestAudit?.issues?.length)) || (filter === 'failed' && monitor.lastError))
+		.sort((left, right) => Number(Boolean(right.lastError)) - Number(Boolean(left.lastError)) || (right.latestAudit?.issues?.length || 0) - (left.latestAudit?.issues?.length || 0) || left.businessName.localeCompare(right.businessName));
+
+	const startScan = async (monitorId = null) => {
+		setBusyId(monitorId || 'scan');
+		try {
+			const response = await authenticatedFetch(`${apiUrl}/scan`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(monitorId ? { monitorId } : {}),
+			});
+			const result = await response.json();
+			if (!response.ok) throw new Error(result.message || 'Could not start the menu check.');
+			await refresh();
+		} catch (caught) {
+			setError(caught.message);
+		} finally {
+			setBusyId('');
+		}
+	};
 
 	const addMonitor = async (event) => {
 		event.preventDefault();
@@ -88,12 +124,10 @@ function MenuMonitoring({ businesses }) {
 					<h2 className='menu-monitoring-title'>Menu Monitoring</h2>
 					<p>Daily checks compare restaurant happy-hour menus with VanSippy listings.</p>
 				</div>
-				<button
-					type='button'
-					className='btn-primary'
-					onClick={() => setShowSetup(!showSetup)}>
-					{showSetup ? 'Close source override' : 'Override a source'}
-				</button>
+				<div className='menu-monitoring-heading-actions'>
+					<button type='button' className='menu-monitoring-secondary' onClick={() => setShowSetup(!showSetup)}>{showSetup ? 'Close sources' : 'Manage sources'}</button>
+					<button type='button' className='btn-primary' disabled={Boolean(currentRun) || busyId === 'scan'} onClick={() => startScan()}>{currentRun ? 'Checks running…' : busyId === 'scan' ? 'Starting…' : 'Run checks now'}</button>
+				</div>
 			</div>
 
 			{error && (
@@ -112,21 +146,39 @@ function MenuMonitoring({ businesses }) {
 							<strong>
 								{monitoredIds.size} / {data?.totalLocations || 0}
 							</strong>
-							<span>venues monitored</span>
+							<span>venues with menu sources</span>
 						</div>
 						<div>
 							<strong>{discrepancies}</strong>
-							<span>with discrepancies</span>
+							<span>venues needing review</span>
 						</div>
 						<div>
 							<strong>{failures}</strong>
-							<span>failed checks</span>
+							<span>checks needing attention</span>
 						</div>
 						<div>
-							<strong>{pending}</strong>
-							<span>awaiting first check</span>
+							<strong>{unmonitored.length}</strong>
+							<span>venues needing a source</span>
 						</div>
 					</div>
+
+					<section className='menu-monitoring-run' aria-live='polite'>
+						<div className='menu-monitoring-run-heading'>
+							<div>
+								<span className='menu-monitoring-eyebrow'>Scan activity</span>
+								<h3>{currentRun ? 'Checking restaurant menus now' : latestRun ? `Last scan: ${latestRun.status.replaceAll('_', ' ')}` : 'Ready for the next scan'}</h3>
+								<p>{currentRun ? `Currently checking ${currentRun.currentBusiness || 'menu sources'} · ${currentRun.checked + currentRun.failed} of ${currentRun.total || '…'} venues finished` : latestRun ? `${dateText(latestRun.startedAt)} · ${latestRun.checked} checked · ${latestRun.needsReview} needing review · ${latestRun.failed} failed` : 'The daily Hostinger job checks monitored venues. Start a check to watch its progress here.'}</p>
+							</div>
+							{currentRun && <span className='menu-monitoring-live'>● Live</span>}
+						</div>
+						{currentRun && <progress max={Math.max(currentRun.total, 1)} value={currentRun.checked + currentRun.failed} aria-label='Menu scan progress' />}
+						{latestRun?.error && <p className='menu-monitoring-failure'>{latestRun.error}</p>}
+						{latestRun?.events?.length > 0 && <details className='menu-monitoring-activity' open={Boolean(currentRun)}>
+							<summary>Recent activity ({latestRun.events.length})</summary>
+							<ol>{[...latestRun.events].reverse().slice(0, 12).map((event, index) => <li key={`${event.name}-${event.at}-${index}`}><span className={`menu-monitoring-event-dot is-${event.status}`} /><span><strong>{event.name}</strong><small>{eventText(event.status)} · {event.detail}</small></span><time>{new Date(event.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></li>)}</ol>
+						</details>}
+						{runs.length > 1 && <details className='menu-monitoring-history'><summary>Previous runs</summary><ul>{runs.slice(1, 7).map((run) => <li key={run.id}><span>{dateText(run.startedAt)} · {run.trigger === 'scheduled' ? 'Daily' : 'Manual'}</span><strong>{run.checked} checked · {run.needsReview} to review · {run.failed} failed</strong></li>)}</ul></details>}
+					</section>
 
 					{showSetup && (
 						<div className='menu-monitoring-setup'>
@@ -197,19 +249,30 @@ function MenuMonitoring({ businesses }) {
 						</ul>
 					</details>
 
+					<div className='menu-monitoring-section-heading'>
+						<div><span className='menu-monitoring-eyebrow'>Venue reviews</span><h3>What needs your attention</h3></div>
+						<div className='menu-monitoring-filters' role='group' aria-label='Filter menu checks'>
+							<button type='button' className={filter === 'attention' ? 'is-active' : ''} onClick={() => setFilter('attention')}>Needs attention ({attentionCount})</button>
+							<button type='button' className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>All ({monitors.length})</button>
+							<button type='button' className={filter === 'failed' ? 'is-active' : ''} onClick={() => setFilter('failed')}>Failed ({failures})</button>
+						</div>
+					</div>
 					<div className='menu-monitoring-list'>
 						{monitors.length === 0 && <p>No menu sources have been added yet.</p>}
-						{monitors.map((monitor) => {
+						{monitors.length > 0 && visibleMonitors.length === 0 && <p className='menu-monitoring-empty'>Nothing needs attention in this view. The daily checks will keep running.</p>}
+						{visibleMonitors.map((monitor) => {
 							const issues = monitor.latestAudit?.issues || [];
 							const state = !monitor.active
 								? 'Paused'
 								: monitor.lastError
-									? 'Check failed'
+									? 'Could not check'
 									: !monitor.lastScannedAt
-										? 'Awaiting first check'
+										? 'Waiting for first check'
+										: monitor.latestAudit?.stale
+											? 'Recheck needed'
 										: issues.length
 											? `${issues.length} discrepancies`
-											: 'Up to date';
+											: 'No changes to review';
 							return (
 								<article
 									className='menu-monitoring-card'
@@ -219,7 +282,7 @@ function MenuMonitoring({ businesses }) {
 											<h3 className='menu-monitoring-card-title'>{monitor.businessName}</h3>
 											<p className='menu-monitoring-card-address'>{monitor.address}</p>
 										</div>
-										<span className={`menu-monitoring-status ${monitor.lastError && monitor.active ? 'is-error' : issues.length && monitor.active ? 'has-issues' : ''}`}>
+										<span className={`menu-monitoring-status ${monitor.lastError && monitor.active ? 'is-error' : (issues.length || monitor.latestAudit?.stale) && monitor.active ? 'has-issues' : ''}`}>
 											{state}
 										</span>
 									</div>
@@ -241,28 +304,28 @@ function MenuMonitoring({ businesses }) {
 									)}
 									{monitor.latestAudit?.stale && !monitor.lastError && <p className='menu-monitoring-failure'>The listing changed after this audit. Waiting for a fresh comparison.</p>}
 									{issues.length > 0 && (
-										<details>
+										<details className='menu-monitoring-findings'>
 											<summary>
-												Review {issues.length} saved {issues.length === 1 ? 'discrepancy' : 'discrepancies'}{' '}
+												Review {issues.length} suggested {issues.length === 1 ? 'update' : 'updates'}{' '}
 												{monitor.latestAudit?.alertSentAt ? '· Email sent' : monitor.latestAudit?.alertSkippedReason === 'already_reported' ? '· Already reported' : '· Email pending'}
 											</summary>
 											<ul>
 												{issues.map((issue, index) => (
 													<li key={`${issue.type}-${index}`}>
-														<strong>{issue.type.replaceAll('_', ' ')}</strong>: VanSippy: {issue.listingValue || '—'} · Restaurant: {issue.sourceValue || '—'}
-														{issue.sourceEvidence && <small>Source evidence: {issue.sourceEvidence}</small>}
+														<strong>{issueText(issue)}</strong>
+														{issue.sourceEvidence && <small>Restaurant menu says: {issue.sourceEvidence}</small>}
 													</li>
 												))}
 											</ul>
 										</details>
 									)}
-									<button
+									<div className='menu-monitoring-card-actions'><button type='button' disabled={Boolean(currentRun) || Boolean(busyId) || !monitor.active} onClick={() => startScan(monitor.id)}>Check this venue now</button><button
 										type='button'
 										className='menu-monitoring-toggle'
 										disabled={busyId === monitor.id}
 										onClick={() => toggleMonitor(monitor)}>
 										{monitor.active ? 'Pause checks' : 'Resume checks'}
-									</button>
+									</button></div>
 								</article>
 							);
 						})}

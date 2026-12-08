@@ -80,4 +80,4 @@ npm run menu:audits
 
 ## Scheduling
 
-Run `npm run menu:scan` once daily. Prevent overlapping runs at the scheduler level until a database-backed job lock is added.
+Hostinger runs `npm run menu:scan` daily. Each run now writes progress and recent venue results to `MenuScanRun`, visible in the admin dashboard. The dashboard can also start a full scan or a single venue check. A database lease prevents scheduled and manual scans from overlapping; a crashed run is marked interrupted when the lease expires and another run begins. The dashboard refreshes every 15 seconds while open.

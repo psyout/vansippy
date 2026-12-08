@@ -1,10 +1,8 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
-import Location from '../models/locations.model.js';
 import MenuMonitor from '../models/menuMonitor.model.js';
-import { runMonitor } from '../services/menu-monitor/runMonitor.js';
-import { discoverMenuSources } from '../services/menu-monitor/discoverSources.js';
+import { launchMenuScan } from '../services/menu-monitor/scanJob.js';
 
 dotenv.config();
 
@@ -12,27 +10,14 @@ const monitorId = process.argv.includes('--monitor') ? process.argv[process.argv
 
 try {
 	await connectDB();
-	if (!monitorId) {
-		const discoveries = await discoverMenuSources({ limit: 8 });
-		discoveries.forEach((result) => console.log(JSON.stringify({ task: 'source_discovery', ...result })));
-	}
-	const query = { active: true };
-	if (monitorId) query._id = monitorId;
-	const monitors = await MenuMonitor.find(query).populate('location');
-
-	if (!monitors.length) {
-		console.log('No active menu monitors found.');
+	if (monitorId && !await MenuMonitor.exists({ _id: monitorId, active: true })) throw new Error('Active monitor not found.');
+	const launched = await launchMenuScan({ trigger: 'scheduled', monitorId });
+	if (launched.conflict) {
+		console.log('A menu scan is already running.');
 	} else {
-		for (const monitor of monitors) {
-			try {
-				const result = await runMonitor(monitor);
-				console.log(JSON.stringify(result));
-				if (result.listingAlertError) process.exitCode = 1;
-			} catch (error) {
-				console.error(JSON.stringify({ monitorId: monitor.id, status: 'failed', error: error.message }));
-				process.exitCode = 1;
-			}
-		}
+		const result = await launched.work;
+		console.log(JSON.stringify({ runId: result.id, status: result.status, checked: result.checked, needsReview: result.needsReview, failed: result.failed }));
+		if (result.failed || result.status === 'failed') process.exitCode = 1;
 	}
 } catch (error) {
 	console.error(error.message);

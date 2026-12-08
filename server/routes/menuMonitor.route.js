@@ -7,16 +7,19 @@ import MenuSourceDiscovery from '../models/menuSourceDiscovery.model.js';
 import { requireAuth, requireAdmin } from '../middleware/requireAuth.js';
 import { assertPublicHttpUrl } from '../services/menu-monitor/fetchSource.js';
 import { hashListing, listingForAudit } from '../services/menu-monitor/auditListing.js';
+import MenuScanRun from '../models/menuScanRun.model.js';
+import { launchMenuScan } from '../services/menu-monitor/scanJob.js';
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
 router.get('/', async (req, res, next) => {
 	try {
-		const [monitors, locations, discoveries] = await Promise.all([
+		const [monitors, locations, discoveries, runs] = await Promise.all([
 			MenuMonitor.find().populate('location', 'name address hours food drinks').sort({ createdAt: -1 }).lean(),
 			Location.find().select('name website').sort({ name: 1 }).lean(),
 			MenuSourceDiscovery.find().lean(),
+			MenuScanRun.find().sort({ startedAt: -1 }).limit(8).lean(),
 		]);
 		const monitoredLocations = new Set(monitors.filter((monitor) => monitor.active).map((monitor) => String(monitor.location?._id || monitor.location)));
 		const discoveryByLocation = new Map(discoveries.map((discovery) => [String(discovery.location), discovery]));
@@ -28,6 +31,13 @@ router.get('/', async (req, res, next) => {
 		]) : [];
 		const latestByMonitor = new Map(audits.map(({ _id, latest }) => [String(_id), latest]));
 		res.json({ success: true, data: {
+			runs: runs.map((run) => ({
+				id: String(run._id), trigger: run.trigger, status: run.status,
+				startedAt: run.startedAt, finishedAt: run.finishedAt,
+				currentBusiness: run.currentBusiness, total: run.total, checked: run.checked,
+				needsReview: run.needsReview, failed: run.failed, sourcesFound: run.sourcesFound,
+				error: run.error, events: run.events,
+			})),
 			totalLocations: locations.length,
 			unmonitored: locations.filter((location) => !monitoredLocations.has(String(location._id))).map((location) => {
 				const discovery = discoveryByLocation.get(String(location._id));
@@ -66,6 +76,19 @@ router.get('/', async (req, res, next) => {
 			};
 			}),
 		} });
+	} catch (error) { next(error); }
+});
+
+router.post('/scan', async (req, res, next) => {
+	try {
+		const monitorId = req.body?.monitorId || null;
+		if (monitorId && (!mongoose.Types.ObjectId.isValid(monitorId) || !await MenuMonitor.exists({ _id: monitorId, active: true }))) {
+			return res.status(404).json({ success: false, message: 'Active monitor not found.' });
+		}
+		const launched = await launchMenuScan({ trigger: 'manual', monitorId });
+		if (launched.conflict) return res.status(409).json({ success: false, message: 'A menu check is already running.' });
+		launched.work.catch((error) => console.error('Manual menu scan failed:', error));
+		return res.status(202).json({ success: true, data: { runId: launched.run.id } });
 	} catch (error) { next(error); }
 });
 
