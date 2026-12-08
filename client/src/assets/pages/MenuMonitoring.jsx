@@ -170,7 +170,7 @@ function MenuMonitoring({ businesses }) {
 						<div className='menu-monitoring-run-heading'>
 							<div>
 								<span className='menu-monitoring-eyebrow'><FiActivity /> SCAN ACTIVITY</span>
-								<h3>{currentRun ? 'Checking restaurant menus now' : latestRun ? `Last scan: ${latestRun.status.replaceAll('_', ' ')}` : 'Ready for the next scan'}</h3>
+								<h2>{currentRun ? 'Checking restaurant menus now' : latestRun ? `Last scan: ${latestRun.status.replaceAll('_', ' ')}` : 'Ready for the next scan'}</h2>
 								<p>{currentRun ? `Currently checking ${currentRun.currentBusiness || 'menu sources'} · ${currentRun.checked + currentRun.failed} of ${currentRun.total || '…'} venues finished` : latestRun ? `${dateText(latestRun.startedAt)} · ${latestRun.checked} checked · ${latestRun.needsReview} needing review · ${latestRun.failed} failed` : 'The daily Hostinger job checks monitored venues. Start a check to watch its progress here.'}</p>
 							</div>
 							{currentRun && <span className='menu-monitoring-live'>● Live</span>}
@@ -184,7 +184,7 @@ function MenuMonitoring({ businesses }) {
 						{runs.length > 1 && <details className='menu-monitoring-history'><summary>Previous runs</summary><ul>{runs.slice(1, 7).map((run) => <li key={run.id}><span>{dateText(run.startedAt)} · {run.trigger === 'scheduled' ? 'Daily' : 'Manual'}</span><strong>{run.checked} checked · {run.needsReview} to review · {run.failed} failed</strong></li>)}</ul></details>}
 					</section>
 					<section className='menu-monitoring-trends' aria-label='Recent scan history'>
-						<div className='menu-monitoring-trends-heading'><span className='menu-monitoring-eyebrow'>SCAN HISTORY</span><h3>Recent checks</h3><p>Venues checked in each run</p></div>
+						<div className='menu-monitoring-trends-heading'><span className='menu-monitoring-eyebrow'>SCAN HISTORY</span><h2>Recent checks</h2><p>Venues checked in each run</p></div>
 						{runs.length ? <div className='menu-monitoring-bars'>{[...runs].slice(0, 7).reverse().map((run) => {
 							const height = Math.max(8, Math.round((run.checked / Math.max(1, ...runs.map((item) => item.checked))) * 100));
 							return <div className='menu-monitoring-bar-column' key={run.id} title={dateText(run.startedAt) + ': ' + run.checked + ' checked, ' + run.failed + ' failed'}><span className='menu-monitoring-bar-track'><span className='menu-monitoring-bar' style={{ height: height + '%' }} /></span><small>{new Date(run.startedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></div>;
@@ -195,7 +195,7 @@ function MenuMonitoring({ businesses }) {
 
 					{showSetup && (
 						<div className='menu-monitoring-setup'>
-							<h3>Override a menu source</h3>
+							<h2>Override a menu source</h2>
 							<ol>
 								<li>Automatic discovery checks each business’s saved website for a happy-hour menu.</li>
 								<li>If its website is broken or ambiguous, choose the business and enter a working restaurant menu URL here.</li>
@@ -263,7 +263,7 @@ function MenuMonitoring({ businesses }) {
 					</details>
 
 					<div className='menu-monitoring-section-heading'>
-						<div><span className='menu-monitoring-eyebrow'>VENUE REVIEWS</span><h3>What needs your attention</h3><p>Only proposed updates and failed checks require action.</p></div>
+						<div><span className='menu-monitoring-eyebrow'>VENUE REVIEWS</span><h2>What needs your attention</h2><p>Only proposed updates and failed checks require action.</p></div>
 						<div className='menu-monitoring-filters' role='group' aria-label='Filter menu checks'>
 							<button type='button' className={filter === 'attention' ? 'is-active' : ''} onClick={() => setFilter('attention')}>Needs attention ({attentionCount})</button>
 							<button type='button' className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>All ({monitors.length})</button>
@@ -312,11 +312,9 @@ function MenuMonitoring({ businesses }) {
 									</div>
 									{monitor.lastError && (
 										<p className='menu-monitoring-failure'>
-											Could not verify the menu: {monitor.lastError}
-											{monitor.lastErrorAlertAt ? ` · Alert sent ${dateText(monitor.lastErrorAlertAt)}` : ''}
+											Source check failed: {monitor.lastError.replace(/^Menu source returned /i, '')}
 										</p>
 									)}
-					{monitor.latestAudit?.stale && !monitor.lastError && <p className='menu-monitoring-failure'>A fresh comparison is needed before showing proposed changes.</p>}
 									{issues.length > 0 && (
 										<details className='menu-monitoring-findings'>
 											<summary>
