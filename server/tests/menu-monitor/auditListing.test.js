@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareListingToSource, hashListing, listingForAudit } from '../../services/menu-monitor/auditListing.js';
+import { compareListingToSource, hashListing, listingForAudit, newIssuesSince } from '../../services/menu-monitor/auditListing.js';
+import { formatListingAlert } from '../../services/menu-monitor/sendAlert.js';
 
 test('converts listing maps and includes hours in the listing hash', () => {
 	const location = {
@@ -14,7 +15,22 @@ test('converts listing maps and includes hours in the listing hash', () => {
 	const listing = listingForAudit(location);
 	assert.deepEqual(listing.happyHourTimes, { Everyday: '17:00 - 19:00' });
 	assert.deepEqual(listing.food, { 'Carnitas Taco': '$6.00' });
+	assert.equal('specials' in listing, false);
 	assert.notEqual(hashListing(listing), hashListing({ ...listing, happyHourTimes: { Everyday: '17:00 - 18:00' } }));
+});
+
+test('emails list only new changes needed in VanSippy', () => {
+	const previous = [{ type: 'price_mismatch', listingValue: 'Taco $6', sourceValue: 'Taco $7' }];
+	const issues = [
+		{ type: 'price_mismatch', listingValue: 'Taco $6', sourceValue: 'Taco $7' },
+		{ type: 'item_missing_from_listing', listingValue: '', sourceValue: 'Chips $5' },
+	];
+	const fresh = newIssuesSince(issues, previous);
+	assert.equal(fresh.length, 1);
+	const message = formatListingAlert({ businessName: 'Lucky Taco', sourceUrl: 'https://example.com/menu', issues: fresh });
+	assert.match(message.text, /Add to VanSippy: Chips \$5/);
+	assert.doesNotMatch(message.text, /Taco \$6/);
+	assert.doesNotMatch(message.text, /confidence|none →/i);
 });
 
 test('keeps supported source evidence and rejects invented source evidence', async () => {

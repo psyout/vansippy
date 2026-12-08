@@ -3,7 +3,7 @@ import MenuSnapshot from '../../models/menuSnapshot.model.js';
 import { compareMenus } from './compareMenus.js';
 import { extractMenu } from './extractMenu.js';
 import { prepareMenuSource } from './prepareSource.js';
-import { sendChangeAlert, sendMonitorFailureAlert } from './sendAlert.js';
+import { sendMonitorFailureAlert } from './sendAlert.js';
 import { auditListing } from './auditListing.js';
 
 export const runMonitor = async (monitor) => {
@@ -14,7 +14,7 @@ export const runMonitor = async (monitor) => {
 		const prepared = await prepareMenuSource(monitor.url);
 		const previous = await MenuSnapshot.findOne({ monitor: monitor._id }).sort({ createdAt: -1 });
 		const sameContent = previous?.contentHash === prepared.contentHash;
-		if (sameContent && previous.happyHourHours !== undefined) {
+		if (sameContent && previous.happyHourHours !== undefined && previous.extractionVersion >= 2) {
 			const listingAudit = await auditListing({ monitor, location, snapshot: previous });
 			monitor.lastScannedAt = new Date();
 			monitor.lastSuccessfulAt = new Date();
@@ -35,11 +35,11 @@ export const runMonitor = async (monitor) => {
 			items: extracted.items,
 			happyHourHours: extracted.happyHourHours,
 			extractionModel: extracted.model,
+			extractionVersion: 2,
 			extractionConfidence: extracted.overallConfidence,
 		});
 
 		const changes = previous && !sameContent ? compareMenus(previous.items.map((item) => item.toObject()), extracted.items) : [];
-		let changeAlertError;
 		if (changes.length) {
 			await MenuChange.insertMany(
 				changes.map((change) => ({
@@ -49,11 +49,6 @@ export const runMonitor = async (monitor) => {
 					...change,
 				})),
 			);
-			try {
-				await sendChangeAlert({ businessName: location.name, sourceUrl: prepared.sourceUrl, changes });
-			} catch (error) {
-				changeAlertError = error.message;
-			}
 		}
 		const listingAudit = await auditListing({ monitor, location, snapshot });
 
@@ -76,7 +71,6 @@ export const runMonitor = async (monitor) => {
 			listingAuditId: listingAudit.auditId,
 			listingAlert: listingAudit.alert,
 			listingAlertError: listingAudit.alertError,
-			changeAlertError,
 		};
 	} catch (error) {
 		monitor.lastScannedAt = new Date();

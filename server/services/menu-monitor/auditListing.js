@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import MenuListingAudit from '../../models/menuListingAudit.model.js';
 import { sendListingAlert } from './sendAlert.js';
+import { normalizeName } from './compareMenus.js';
 
 const ISSUE_SCHEMA = {
 	type: 'object',
@@ -36,7 +37,6 @@ export const listingForAudit = (location) => ({
 	happyHourTimes: plainMap(location.hours),
 	food: plainMap(location.food),
 	drinks: plainMap(location.drinks),
-	specials: plainMap(location.specials),
 });
 
 export const hashListing = (listing) => createHash('sha256').update(JSON.stringify(listing)).digest('hex');
@@ -59,6 +59,7 @@ export const compareListingToSource = async ({ listing, snapshot }) => {
 		items: snapshot.items.map((item) => ({
 			kind: item.kind,
 			name: item.name,
+			description: item.description,
 			prices: item.prices.map((price) => ({ label: price.label, amount: price.amount, currency: price.currency })),
 			sourceEvidence: item.sourceEvidence,
 		})),
@@ -74,7 +75,7 @@ export const compareListingToSource = async ({ listing, snapshot }) => {
 		body: JSON.stringify({
 			model,
 			store: false,
-			instructions: `Compare the restaurant's current happy-hour menu with the published VanSippy listing for that same venue. Return only concrete discrepancies that a human should review. Compare hours, items, and prices. Grouped listing names separated by commas represent separate items. Match obvious aliases and punctuation variants; do not flag them as missing. A changed recipe or a different named item is not automatically a price change. If the restaurant source gives no happy-hour hours, do not report an hours mismatch. If the source has no extracted priced items or uses only relative discounts, do not claim listing items are absent from the source. For source_evidence, copy the exact sourceEvidence of the relevant source item, or the exact happyHourTimes string for an hours mismatch. For an item missing from the source, source_evidence must be empty. Do not invent menu data, and do not recommend automatic updates.`,
+			instructions: `Compare the restaurant's current happy-hour menu with the published VanSippy happy-hour listing for that same venue. Return only concrete discrepancies supported by the restaurant source. Compare hours, items, prices, and explicit discount terms. A relative discount such as "$2 off" is not a final price; equivalent wording is not a mismatch. Grouped listing names and nested items can represent the same source item; match aliases, size variants, and punctuation before reporting a difference. A changed recipe or a different named item is not automatically a price change. Do not report an item missing from the restaurant source: a single page or extraction cannot prove the item was removed. Do not compare daily specials unless a separate source covers those specials. If the source gives no happy-hour hours, do not report an hours mismatch. For source_evidence, copy the exact sourceEvidence of the relevant source item, or the exact happyHourTimes string for an hours mismatch. Do not invent menu data or recommend automatic updates.`,
 			input: [{ role: 'user', content: [{ type: 'input_text', text: JSON.stringify({ listing, source }) }] }],
 			text: { format: { type: 'json_schema', name: 'listing_audit', strict: true, schema: ISSUE_SCHEMA } },
 		}),
@@ -83,18 +84,30 @@ export const compareListingToSource = async ({ listing, snapshot }) => {
 	if (!response.ok) throw new Error(`OpenAI listing audit failed (${response.status}): ${payload?.error?.message || 'unknown error'}`);
 	const parsed = JSON.parse(outputText(payload));
 	const evidence = new Set([source.happyHourTimes, ...source.items.map((item) => item.sourceEvidence)].filter(Boolean));
-	const issues = parsed.issues
+	const issues = newIssuesSince(parsed.issues
 		.filter((issue) => issue.confidence >= 0.75)
-		.filter((issue) => issue.type === 'item_missing_from_source' || evidence.has(issue.source_evidence))
-		.filter((issue) => snapshot.items.length >= 5 || issue.type !== 'item_missing_from_source')
+		.filter((issue) => issue.type !== 'item_missing_from_source' && evidence.has(issue.source_evidence))
 		.map((issue) => ({
 			type: issue.type,
 			listingValue: issue.listing_value.trim(),
 			sourceValue: issue.source_value.trim(),
 			sourceEvidence: issue.source_evidence.trim(),
 			confidence: issue.confidence,
-		}));
+		})));
 	return { model, issues };
+};
+
+const issueKey = (issue) => [issue.type, issue.listingValue, issue.sourceValue]
+	.map((value) => normalizeName(String(value || ''))).join('|');
+
+export const newIssuesSince = (issues, previousIssues = []) => {
+	const reported = new Set(previousIssues.map(issueKey));
+	return issues.filter((issue) => {
+		const key = issueKey(issue);
+		if (reported.has(key)) return false;
+		reported.add(key);
+		return true;
+	});
 };
 
 export const auditListing = async ({ monitor, location, snapshot }) => {
@@ -112,9 +125,7 @@ export const auditListing = async ({ monitor, location, snapshot }) => {
 		);
 		fresh = true;
 	}
-	if (snapshot.items.length < 5) {
-		audit.issues = audit.issues.filter((issue) => issue.type !== 'item_missing_from_source');
-	}
+	audit.issues = audit.issues.filter((issue) => issue.type !== 'item_missing_from_source');
 	audit.lastCheckedAt = new Date();
 	await audit.save();
 
@@ -122,9 +133,16 @@ export const auditListing = async ({ monitor, location, snapshot }) => {
 	let alertError;
 	if (audit.issues.length && !audit.alertSentAt) {
 		try {
-			alert = await sendListingAlert({ businessName: location.name, sourceUrl: snapshot.sourceUrl, issues: audit.issues });
+			const previous = await MenuListingAudit.findOne({ monitor: monitor._id, _id: { $ne: audit._id }, alertSentAt: { $exists: true } }).sort({ createdAt: -1 });
+			const issuesToAlert = newIssuesSince(audit.issues, previous?.issues);
+			alert = issuesToAlert.length
+				? await sendListingAlert({ businessName: location.name, sourceUrl: snapshot.sourceUrl, issues: issuesToAlert })
+				: { sent: false, reason: 'already_reported' };
 			if (alert.sent) {
 				audit.alertSentAt = new Date();
+				await audit.save();
+			} else if (alert.reason === 'already_reported') {
+				audit.alertSkippedReason = 'already_reported';
 				await audit.save();
 			}
 		} catch (error) {

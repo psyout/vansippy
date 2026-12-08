@@ -78,7 +78,7 @@ export const discoverMenuSources = async ({ limit = 8, force = false } = {}) => 
 				try {
 					const prepared = await prepareMenuSource(candidate);
 					const extracted = await extractMenu({ inputParts: prepared.inputParts });
-					if (extracted.items.length < 2 || extracted.overallConfidence < 0.75 || !extracted.happyHourHours.trim()) {
+					if (extracted.items.filter((item) => item.prices.length).length < 2 || extracted.overallConfidence < 0.75 || !extracted.happyHourHours.trim()) {
 						errors.push(`${candidate}: insufficient priced items or no explicit happy-hour hours`);
 						continue;
 					}

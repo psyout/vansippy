@@ -41,17 +41,17 @@ const MENU_SCHEMA = {
 const extractionInstructions = (currency) => `
 You extract restaurant menu items for change monitoring.
 
-Return only actual products or specials with an identifiable price. Ignore navigation, addresses, legal text, event listings, entertainment/game lists, and prose that is not a purchasable menu item.
+Return only actual products or happy-hour specials with an identifiable price or an explicit discount. Ignore navigation, addresses, legal text, event listings, entertainment/game lists, and prose that is not a purchasable menu item.
 If the source contains both happy-hour and regular or lunch sections, include only items clearly within the happy-hour section. If the whole source is a happy-hour menu, include all its priced items.
 
 Rules:
 - Preserve the displayed item name, but repair obvious PDF letter-spacing such as "M A R G A R I T A" to "Margarita".
 - Do not invent missing prices, descriptions, serving sizes, or categories.
-- If a happy-hour offer is only a relative discount with no final item price, do not invent a final price or treat it as a priced item.
+- If an offer has only a relative discount, keep the offer with an empty prices array. Put the exact discount in description and source_evidence. Never invent a final item price.
 - Keep multiple prices as separate price objects and put the variant or serving size in label.
 - Treat add-ons as their own item only when they have an explicit name and price.
 - Collapse exact duplicate items caused by responsive or repeated page markup.
-- source_evidence must be a short exact fragment identifying the item and price.
+- source_evidence must be a short exact fragment identifying the item and its price or discount.
 - Use ${currency} unless the source explicitly identifies another currency.
 - Confidence must reflect ambiguity in the association between name, description, and price.
 - Return the explicitly stated happy hour days and time ranges in happy_hour_hours, or an empty string if none are shown. Preserve the source wording; do not infer hours.

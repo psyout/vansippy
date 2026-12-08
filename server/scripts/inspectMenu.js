@@ -17,7 +17,7 @@ try {
 	const normalizedNames = extracted.items.map((item) => item.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
 	const duplicateNames = [...new Set(normalizedNames.filter((name, index) => normalizedNames.indexOf(name) !== index))];
 	const suspiciousItems = extracted.items.filter(
-		(item) => item.confidence < 0.75 || !item.prices.length || item.prices.some((price) => !Number.isFinite(price.amount) || price.amount <= 0),
+		(item) => item.confidence < 0.75 || (!item.prices.length && !/(?:\$\s*\d+(?:\.\d+)?|\d+%)\s*off/i.test(`${item.description} ${item.sourceEvidence}`)) || item.prices.some((price) => !Number.isFinite(price.amount) || price.amount <= 0),
 	);
 	const output = summaryOnly
 		? {

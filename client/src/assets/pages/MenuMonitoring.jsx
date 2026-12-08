@@ -239,11 +239,12 @@ function MenuMonitoring({ businesses }) {
 											{monitor.lastErrorAlertAt ? ` · Alert sent ${dateText(monitor.lastErrorAlertAt)}` : ''}
 										</p>
 									)}
+									{monitor.latestAudit?.stale && !monitor.lastError && <p className='menu-monitoring-failure'>The listing changed after this audit. Waiting for a fresh comparison.</p>}
 									{issues.length > 0 && (
 										<details>
 											<summary>
 												Review {issues.length} saved {issues.length === 1 ? 'discrepancy' : 'discrepancies'}{' '}
-												{monitor.latestAudit?.alertSentAt ? '· Email sent' : '· Email pending'}
+												{monitor.latestAudit?.alertSentAt ? '· Email sent' : monitor.latestAudit?.alertSkippedReason === 'already_reported' ? '· Already reported' : '· Email pending'}
 											</summary>
 											<ul>
 												{issues.map((issue, index) => (

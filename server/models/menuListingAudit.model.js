@@ -25,6 +25,7 @@ const menuListingAuditSchema = new mongoose.Schema(
 		issues: { type: [issueSchema], default: [] },
 		model: String,
 		alertSentAt: Date,
+		alertSkippedReason: String,
 		lastCheckedAt: { type: Date, default: Date.now },
 	},
 	{ timestamps: true },

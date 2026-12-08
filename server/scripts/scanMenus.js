@@ -27,7 +27,7 @@ try {
 			try {
 				const result = await runMonitor(monitor);
 				console.log(JSON.stringify(result));
-				if (result.listingAlertError || result.changeAlertError) process.exitCode = 1;
+				if (result.listingAlertError) process.exitCode = 1;
 			} catch (error) {
 				console.error(JSON.stringify({ monitorId: monitor.id, status: 'failed', error: error.message }));
 				process.exitCode = 1;

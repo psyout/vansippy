@@ -70,7 +70,7 @@ To scan only one monitor:
 npm run menu:scan -- --monitor MONITOR_ID
 ```
 
-The first successful scan creates a baseline and compares it with the published listing immediately. Later scans compare the current source with both the previous source snapshot and the current published listing. Listing audits are saved in `MenuListingAudit`, and new discrepancies generate an email when SMTP is configured. Existing source-change proposals remain in `MenuChange`.
+The first successful scan creates a baseline and compares it with the published listing immediately. Later scans compare the current source with both the previous source snapshot and the current published listing. Listing audits are saved in `MenuListingAudit`. Only new, source-supported listing differences generate email to `cheers@vansippy.com` when SMTP is configured. Matching scans are silent. Source-to-source proposals remain in `MenuChange` but do not generate email. Daily specials are excluded from listing audits unless a dedicated source comparison is added.
 
 To review the latest listing audit for each monitored venue:
 

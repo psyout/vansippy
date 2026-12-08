@@ -6,6 +6,7 @@ import MenuListingAudit from '../models/menuListingAudit.model.js';
 import MenuSourceDiscovery from '../models/menuSourceDiscovery.model.js';
 import { requireAuth, requireAdmin } from '../middleware/requireAuth.js';
 import { assertPublicHttpUrl } from '../services/menu-monitor/fetchSource.js';
+import { hashListing, listingForAudit } from '../services/menu-monitor/auditListing.js';
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
@@ -13,7 +14,7 @@ router.use(requireAuth, requireAdmin);
 router.get('/', async (req, res, next) => {
 	try {
 		const [monitors, locations, discoveries] = await Promise.all([
-			MenuMonitor.find().populate('location', 'name address').sort({ createdAt: -1 }).lean(),
+			MenuMonitor.find().populate('location', 'name address hours food drinks').sort({ createdAt: -1 }).lean(),
 			Location.find().select('name website').sort({ name: 1 }).lean(),
 			MenuSourceDiscovery.find().lean(),
 		]);
@@ -39,7 +40,10 @@ router.get('/', async (req, res, next) => {
 					lastAttemptAt: discovery?.website === location.website ? discovery.lastAttemptAt : null,
 				};
 			}),
-			monitors: monitors.map((monitor) => ({
+			monitors: monitors.map((monitor) => {
+				const latest = latestByMonitor.get(String(monitor._id));
+				const stale = Boolean(latest && (!monitor.location || monitor.lastError || latest.listingHash !== hashListing(listingForAudit(monitor.location))));
+				return {
 				id: String(monitor._id),
 				locationId: String(monitor.location?._id || monitor.location),
 				businessName: monitor.location?.name || 'Deleted business',
@@ -51,13 +55,16 @@ router.get('/', async (req, res, next) => {
 				lastSuccessfulAt: monitor.lastSuccessfulAt,
 				lastError: monitor.lastError,
 				lastErrorAlertAt: monitor.lastErrorAlertAt,
-				latestAudit: latestByMonitor.has(String(monitor._id)) ? {
-					createdAt: latestByMonitor.get(String(monitor._id)).createdAt,
-					lastCheckedAt: latestByMonitor.get(String(monitor._id)).lastCheckedAt,
-					alertSentAt: latestByMonitor.get(String(monitor._id)).alertSentAt,
-					issues: latestByMonitor.get(String(monitor._id)).issues,
+				latestAudit: latest ? {
+					createdAt: latest.createdAt,
+					lastCheckedAt: latest.lastCheckedAt,
+					alertSentAt: latest.alertSentAt,
+					alertSkippedReason: latest.alertSkippedReason,
+					stale,
+					issues: stale ? [] : latest.issues.filter((issue) => issue.type !== 'item_missing_from_source'),
 				} : null,
-			})),
+			};
+			}),
 		} });
 	} catch (error) { next(error); }
 });
