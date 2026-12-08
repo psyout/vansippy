@@ -440,3 +440,50 @@
   .menu-monitoring-section-heading { align-items: stretch; }
   .menu-monitoring-filters { width: max-content; max-width: 100%; }
 }
+
+.menu-monitoring { color: #171a1a; font-family: inherit; }
+.menu-monitoring-heading .menu-monitoring-eyebrow, .menu-monitoring-eyebrow { color: #198457; }
+.menu-monitoring-title, .menu-monitoring-card-title { color: #171a1a; font-family: inherit; }
+.menu-monitoring-secondary { border-color: #d9e2dc; color: #293a30; }
+.menu-monitoring-stats > div { border-color: #e2e9e3; box-shadow: none; }
+.menu-monitoring-stats > div:before { display: none; }
+.menu-monitoring-stats strong { color: #171a1a; }
+.menu-monitoring-workspace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); align-items: stretch; gap: 15px; margin-bottom: 20px; }
+.menu-monitoring-run { min-width: 0; margin: 0; border-color: #e2e9e3; background: #fff; color: #171a1a; box-shadow: none; }
+.menu-monitoring-run:after { display: none; }
+.menu-monitoring-run .menu-monitoring-eyebrow { color: #16845a; }
+.menu-monitoring-run h3 { color: #171a1a; }
+.menu-monitoring-run p { color: #6e7972; }
+.menu-monitoring-run progress { accent-color: #2caa77; }
+.menu-monitoring-live { border-color: #cde7d5; background: #e7f6ec; color: #166c46; }
+.menu-monitoring-activity, .menu-monitoring-history { border-color: #e7ebe8; }
+.menu-monitoring-activity li, .menu-monitoring-history li { border-color: #edf0ed; }
+.menu-monitoring-activity li small, .menu-monitoring-history li > strong, .menu-monitoring-activity li time { color: #7d8780; }
+.menu-monitoring-trends { display: flex; flex-direction: column; min-width: 0; padding: 23px 25px; border: 1px solid #e2e9e3; border-radius: 15px; background: #fff; }
+.menu-monitoring-trends h3 { margin: 5px 0 3px; font-size: 20px; letter-spacing: -.035em; }
+.menu-monitoring-trends p { margin: 0; color: #78827a; font-size: 12px; }
+.menu-monitoring-bars { display: flex; justify-content: space-around; align-items: stretch; gap: 9px; height: 138px; margin-top: auto; padding-top: 23px; }
+.menu-monitoring-bar-column { display: flex; flex: 1; flex-direction: column; align-items: center; min-width: 0; gap: 7px; }
+.menu-monitoring-bar-track { display: flex; align-items: flex-end; width: 100%; max-width: 32px; height: 100%; border-radius: 5px 5px 0 0; background: #edf5ee; overflow: hidden; }
+.menu-monitoring-bar { display: block; width: 100%; border-radius: 5px 5px 0 0; background: #2c9b67; }
+.menu-monitoring-bar-column small { white-space: nowrap; color: #879087; font-size: 10px; }
+.menu-monitoring-trends-empty { margin: auto 0 !important; }
+.menu-monitoring-trends-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 26px; padding-top: 12px; border-top: 1px solid #e8ede9; color: #718078; font-size: 10px; }
+.menu-monitoring-trends-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.menu-monitoring-trends-foot i { width: 6px; height: 6px; border-radius: 2px; background: #2c9b67; }
+.menu-monitoring-trends-foot strong { color: #3a4b40; font-weight: 700; text-align: right; }
+.menu-monitoring-run .menu-monitoring-live { align-self: flex-start; }
+.menu-monitoring-unmonitored, .menu-monitoring-card, .menu-monitoring-setup { border-color: #e2e9e3; box-shadow: none; }
+.menu-monitoring-card { border-left-color: #d3dcd4; }
+.menu-monitoring-card:has(.menu-monitoring-status.has-issues) { border-left-color: #ddb367; }
+.menu-monitoring-status { background: #e7f6ec; color: #176c47; }
+.menu-monitoring-meta a, .menu-monitoring-unmonitored a, .menu-monitoring-card-actions button { color: #16734e; }
+.menu-monitoring-filters { border-color: #e2e9e3; background: #f0f4f0; }
+.menu-monitoring-filters button.is-active { color: #176c47; }
+.menu-monitoring-search { border-color: #dce4de; }
+.menu-monitoring-search:focus-within { border-color: #2c9b67; }
+@media (max-width: 980px) { .menu-monitoring-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .menu-monitoring-workspace { gap: 10px; }
+  .menu-monitoring-trends { min-height: 235px; }
+}

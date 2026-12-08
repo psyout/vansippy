@@ -204,3 +204,49 @@
   .admin-page-header p { display: none; }
   .admin-page-header .btn-primary { flex: none; }
 }
+
+/* Finpoint inspired hierarchy: neutral surfaces, dark actions, one green accent */
+.admin-shell {
+  --admin-ink: #171a1a;
+  --admin-muted: #787f7d;
+  --admin-line: #e7ebe8;
+  --admin-purple: #16845a;
+  background: #f7f9f7;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.admin-sidebar { border-color: #e7ebe8; }
+.admin-brand-mark { background: #2a9d70; border-radius: 9px; }
+.admin-brand strong { letter-spacing: -.025em; }
+.admin-navigation button { color: #626a67; }
+.admin-navigation button span { background: #edf3ef; color: #557262; }
+.admin-navigation button:hover, .admin-navigation button.is-current { background: #eaf5ee; color: #166842; }
+.admin-navigation button.is-current { box-shadow: inset 3px 0 #2a9d70; }
+.admin-sidebar-footer button { color: #176f4d; }
+.admin-kicker { color: #198457; }
+.admin-shell .btn-primary { border-color: #171a1a; background: #171a1a; box-shadow: none; }
+.admin-shell .btn-primary:hover { background: #333b37; }
+.admin-shell .btn-secondary { border-color: #d9e2dc; color: #252d28; }
+.admin-overview > div { border-color: #e2e9e3; }
+.admin-overview > div:before { display: none; }
+.admin-overview > div:nth-child(2):before, .admin-overview > div:nth-child(3):before { display: none; }
+.admin-overview strong { color: #171a1a; }
+.admin-directory { border-color: #e2e9e3; }
+.admin-search { border-color: #dce4de; }
+.admin-search:focus-within { border-color: #40a676; }
+.admin-segments { border-color: #e3e9e4; background: #f2f5f2; }
+.admin-segments button.is-selected { color: #176f4d; }
+.admin-table th { border-color: #e7ebe8; background: #fafbfa; }
+.admin-table td { border-color: #edf0ed; }
+.admin-table tbody tr:hover { background: #f6faf7; }
+.admin-business-avatar { background: #e1f2e8; color: #1a7650; }
+.admin-table a, .admin-row-actions .admin-edit-action { color: #166e49; }
+.admin-row-actions button:hover { background: #eaf5ee; color: #166e49; }
+.admin-row-actions button { color: #565f59; }
+.admin-show-more { color: #176f4d; }
+.admin-show-more:hover { background: #f6faf7; }
+.admin-api-notice { background: #eaf5ee; color: #286c4c; }
+@media (max-width: 760px) {
+  .admin-sidebar { border-color: #e7ebe8; }
+  .admin-navigation button.is-current { box-shadow: inset 0 -2px #2a9d70; }
+  .admin-row-actions button { background: #f3f7f4; }
+}

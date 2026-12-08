@@ -165,6 +165,7 @@ function MenuMonitoring({ businesses }) {
 						</div>
 					</div>
 
+					<div className='menu-monitoring-workspace'>
 					<section className='menu-monitoring-run' aria-live='polite'>
 						<div className='menu-monitoring-run-heading'>
 							<div>
@@ -182,6 +183,15 @@ function MenuMonitoring({ businesses }) {
 						</details>}
 						{runs.length > 1 && <details className='menu-monitoring-history'><summary>Previous runs</summary><ul>{runs.slice(1, 7).map((run) => <li key={run.id}><span>{dateText(run.startedAt)} · {run.trigger === 'scheduled' ? 'Daily' : 'Manual'}</span><strong>{run.checked} checked · {run.needsReview} to review · {run.failed} failed</strong></li>)}</ul></details>}
 					</section>
+					<section className='menu-monitoring-trends' aria-label='Recent scan history'>
+						<div className='menu-monitoring-trends-heading'><span className='menu-monitoring-eyebrow'>SCAN HISTORY</span><h3>Recent checks</h3><p>Venues checked in each run</p></div>
+						{runs.length ? <div className='menu-monitoring-bars'>{[...runs].slice(0, 7).reverse().map((run) => {
+							const height = Math.max(8, Math.round((run.checked / Math.max(1, ...runs.map((item) => item.checked))) * 100));
+							return <div className='menu-monitoring-bar-column' key={run.id} title={dateText(run.startedAt) + ': ' + run.checked + ' checked, ' + run.failed + ' failed'}><span className='menu-monitoring-bar-track'><span className='menu-monitoring-bar' style={{ height: height + '%' }} /></span><small>{new Date(run.startedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></div>;
+						})}</div> : <p className='menu-monitoring-trends-empty'>Scan history will appear after the first run.</p>}
+						<div className='menu-monitoring-trends-foot'><span><i /> Checked</span><strong>{runs.reduce((sum, run) => sum + run.checked, 0)} total across recent runs</strong></div>
+					</section>
+					</div>
 
 					{showSetup && (
 						<div className='menu-monitoring-setup'>
