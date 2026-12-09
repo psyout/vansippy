@@ -4,16 +4,17 @@ import './GuidedTour.scss';
 
 const TOUR_STEPS = [
 	{
-		target: () => window.matchMedia('(max-width: 767px)').matches ? '[data-tour="search-mobile"]' : '[data-tour="search"]',
+		target: () => (window.matchMedia('(max-width: 767px)').matches ? '[data-tour="search-mobile"]' : '[data-tour="search"]'),
 		title: 'Search Vancouver',
-		content: () => window.matchMedia('(max-width: 767px)').matches
-			? 'Tap the magnifying glass to search for a venue or neighbourhood.'
-			: 'Search for a venue by name or find happy hours in a neighbourhood.',
+		content: () =>
+			window.matchMedia('(max-width: 767px)').matches
+				? 'Tap the magnifying glass to search for a venue or neighbourhood.'
+				: 'Search for a venue by name or find happy hours in a neighbourhood.',
 	},
 	{
 		target: () => '[data-tour="filters"]',
 		title: 'Make it your kind of night',
-		content: 'Filter by venue type or neighbourhood, or show places with happy hour happening now.',
+		content: 'Filter by neighbourhood, or show places with happy hour happening now.',
 	},
 	{
 		target: () => '[data-tour="venue-card"]',
@@ -21,7 +22,7 @@ const TOUR_STEPS = [
 		content: 'Check the hours, then open Drinks, Food, or Specials on a card. Use the quick links to call or visit the venue website.',
 	},
 	{
-		target: () => window.matchMedia('(max-width: 1268px)').matches ? '[data-tour="view-switch"]' : '[data-tour="map"]',
+		target: () => (window.matchMedia('(max-width: 1268px)').matches ? '[data-tour="view-switch"]' : '[data-tour="map"]'),
 		title: 'Choose your view',
 		content: 'Browse the venue list or switch to the map to see where each happy hour is.',
 	},
@@ -30,10 +31,12 @@ const TOUR_STEPS = [
 function getTarget(stepIndex) {
 	const selector = TOUR_STEPS[stepIndex]?.target();
 	const candidates = Array.from(document.querySelectorAll(selector));
-	return candidates.find((element) => {
-		const rect = element.getBoundingClientRect();
-		return rect.width > 0 && rect.height > 0 && window.getComputedStyle(element).visibility !== 'hidden';
-	}) ?? null;
+	return (
+		candidates.find((element) => {
+			const rect = element.getBoundingClientRect();
+			return rect.width > 0 && rect.height > 0 && window.getComputedStyle(element).visibility !== 'hidden';
+		}) ?? null
+	);
 }
 
 function GuidedTour({ active, onClose }) {
@@ -98,16 +101,23 @@ function GuidedTour({ active, onClose }) {
 				aria-labelledby='guided-tour-title'
 				aria-describedby='guided-tour-content'
 				style={{ left: bubbleLeft, top: bubbleTop, width: bubbleWidth }}>
-				<div className='guided-tour__progress'>Step {stepIndex + 1} of {TOUR_STEPS.length}</div>
+				<div className='guided-tour__progress'>
+					Step {stepIndex + 1} of {TOUR_STEPS.length}
+				</div>
 				<h2 id='guided-tour-title'>{TOUR_STEPS[stepIndex].title}</h2>
 				<p id='guided-tour-content'>{typeof TOUR_STEPS[stepIndex].content === 'function' ? TOUR_STEPS[stepIndex].content() : TOUR_STEPS[stepIndex].content}</p>
 				<div className='guided-tour__actions'>
-					<button type='button' className='guided-tour__skip' onClick={onClose}>Skip tour</button>
+					<button
+						type='button'
+						className='guided-tour__skip'
+						onClick={onClose}>
+						Skip tour
+					</button>
 					<button
 						type='button'
 						className='guided-tour__next'
 						autoFocus
-						onClick={() => isLastStep ? onClose() : setStepIndex((current) => current + 1)}>
+						onClick={() => (isLastStep ? onClose() : setStepIndex((current) => current + 1))}>
 						{isLastStep ? 'Finish' : 'Next'}
 					</button>
 				</div>

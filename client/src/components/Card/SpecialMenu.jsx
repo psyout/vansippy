@@ -2,23 +2,22 @@ import { useState } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuItems from './MenuItems';
+import hasMenuItems from './hasMenuItems';
 import './Card.scss';
 
 export const SPECIAL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-const entries = (value) => (value instanceof Map ? Array.from(value.entries()) : value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : []);
-
 export const hasDailySpecials = (specials) =>
 	SPECIAL_DAYS.some((day) => {
 		const menu = specials instanceof Map ? specials.get(day) : specials?.[day];
-		return entries(menu?.drinks).length > 0 || entries(menu?.food).length > 0;
+		return hasMenuItems(menu?.drinks) || hasMenuItems(menu?.food);
 	});
 
 function SpecialMenu({ specials = {} }) {
 	const today = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'America/Vancouver' }).format(new Date());
 	const availableDays = SPECIAL_DAYS.filter((day) => {
 		const menu = specials instanceof Map ? specials.get(day) : specials?.[day];
-		return entries(menu?.drinks).length > 0 || entries(menu?.food).length > 0;
+		return hasMenuItems(menu?.drinks) || hasMenuItems(menu?.food);
 	});
 	const [expanded, setExpanded] = useState(availableDays.includes(today) ? today : availableDays[0] || false);
 	const notes = specials instanceof Map ? specials.get('notes') : specials?.notes;
@@ -45,7 +44,7 @@ function SpecialMenu({ specials = {} }) {
 							{day === today && <span className='special-menu__today'>Today</span>}
 						</AccordionSummary>
 						<AccordionDetails id={`specials-${day}-content`}>
-							{entries(menu?.drinks).length > 0 && (
+							{hasMenuItems(menu?.drinks) && (
 								<section className='special-menu__section'>
 									<h4>Drinks</h4>
 									<MenuItems
@@ -54,7 +53,7 @@ function SpecialMenu({ specials = {} }) {
 									/>
 								</section>
 							)}
-							{entries(menu?.food).length > 0 && (
+							{hasMenuItems(menu?.food) && (
 								<section className='special-menu__section'>
 									<h4>Food</h4>
 									<MenuItems
