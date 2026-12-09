@@ -8,6 +8,7 @@ import { requireAuth, requireAdmin } from '../middleware/requireAuth.js';
 import { assertPublicHttpUrl } from '../services/menu-monitor/fetchSource.js';
 import { hashListing, listingForAudit } from '../services/menu-monitor/auditListing.js';
 import MenuScanRun from '../models/menuScanRun.model.js';
+import MenuScanLease from '../models/menuScanLease.model.js';
 import { launchMenuScan } from '../services/menu-monitor/scanJob.js';
 
 const router = express.Router();
@@ -15,12 +16,14 @@ router.use(requireAuth, requireAdmin);
 
 router.get('/', async (req, res, next) => {
 	try {
-		const [monitors, locations, discoveries, runs] = await Promise.all([
+		const [monitors, locations, discoveries, runs, scanLease] = await Promise.all([
 			MenuMonitor.find().populate('location', 'name address hours food drinks updatedAt isHidden').sort({ createdAt: -1 }).lean(),
 			Location.find({ isHidden: { $ne: true } }).select('name website').sort({ name: 1 }).lean(),
 			MenuSourceDiscovery.find().lean(),
 			MenuScanRun.find().sort({ startedAt: -1 }).limit(8).lean(),
+			MenuScanLease.findById('menu-scan').lean(),
 		]);
+		const scanIsActive = Boolean(scanLease && new Date(scanLease.expiresAt).getTime() > Date.now());
 		const monitoredLocations = new Set(monitors.filter((monitor) => monitor.active && !monitor.location?.isHidden).map((monitor) => String(monitor.location?._id || monitor.location)));
 		const discoveryByLocation = new Map(discoveries.map((discovery) => [String(discovery.location), discovery]));
 		const ids = monitors.map((monitor) => monitor._id);
@@ -32,7 +35,7 @@ router.get('/', async (req, res, next) => {
 		const latestByMonitor = new Map(audits.map(({ _id, latest }) => [String(_id), latest]));
 		res.json({ success: true, data: {
 			runs: runs.map((run) => ({
-				id: String(run._id), trigger: run.trigger, status: run.status,
+				id: String(run._id), trigger: run.trigger, status: run.status === 'running' && !scanIsActive ? 'interrupted' : run.status,
 				startedAt: run.startedAt, finishedAt: run.finishedAt,
 				currentBusiness: run.currentBusiness, total: run.total, checked: run.checked,
 				needsReview: run.needsReview, failed: run.failed, sourcesFound: run.sourcesFound,
