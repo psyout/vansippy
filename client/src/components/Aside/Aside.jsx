@@ -33,7 +33,7 @@ const filterAndSort = (features, search, filterBy, hoodBy, excludeColumns, userC
 	return filtered.sort((a, b) => a.properties.name.localeCompare(b.properties.name));
 };
 
-function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, userCenter, isLoading = false, error, onRetry, mobileHidden = false, onEndReachedChange }) {
+function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, userCenter, isLoading = false, error, onRetry, mobileHidden = false, onEndReachedChange, onStartTour }) {
 	const [filterBy, setFilterBy] = useState('');
 	const [hoodBy, setHoodBy] = useState('');
 	const [openNow, setOpenNow] = useState(false);
@@ -84,7 +84,7 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 
 	const renderCards = sortedFeatures
 		.filter(({ properties }) => properties?.id && businesses.some((b) => (b?._id || b?.id) === properties.id))
-		.map(({ properties, distanceKm: venueDistanceKm }) => {
+		.map(({ properties, distanceKm: venueDistanceKm }, index) => {
 			const isSelected = selectedBusiness === properties.id;
 			// Only expand first card on initial load (when no selection has been made)
 			const shouldExpandFirst = false;
@@ -109,6 +109,7 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 					image={properties.image}
 					defaultExpandedDrinks={shouldExpandFirst}
 					isSelected={isSelected}
+					tourTarget={index === 0}
 					autoExpandDrinks={shouldExpandSelected}
 					hasUserSelected={!isFirstLoad}
 				/>
@@ -126,12 +127,13 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 
 	return (
 		<main
-			aria-labelledby='happy-hours-title'
+			aria-label='Vancouver happy hours'
 			className={`aside ${mobileHidden ? 'aside--mobile-hidden' : ''}`}
 			onScroll={handleListScroll}>
-			<section className='aside__intro' aria-labelledby='happy-hours-title'>
-				<h1 id='happy-hours-title'>Find happy hours in Vancouver</h1>
-				<p>Explore food and drink deals, menus and daily specials at Vancouver bars, pubs and restaurants. Search by venue or neighbourhood, check happy hour times, and switch between the list and map.</p>
+			<section className='aside__intro'>
+				<button className='aside__tour-trigger' type='button' onClick={onStartTour}>
+					<span aria-hidden='true'>?</span> Take a quick tour
+				</button>
 			</section>
 			<SortByDropDown
 				filters={filters}

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { TbBeer, TbBurger } from 'react-icons/tb';
 import MenuItems from './MenuItems';
 import './Card.scss';
 
@@ -48,9 +47,7 @@ function SpecialMenu({ specials = {} }) {
 						<AccordionDetails id={`specials-${day}-content`}>
 							{entries(menu?.drinks).length > 0 && (
 								<section className='special-menu__section'>
-									<h4>
-										<TbBeer aria-hidden='true' /> Drinks
-									</h4>
+									<h4>Drinks</h4>
 									<MenuItems
 										menu={menu.drinks}
 										type='drinks'
@@ -59,9 +56,7 @@ function SpecialMenu({ specials = {} }) {
 							)}
 							{entries(menu?.food).length > 0 && (
 								<section className='special-menu__section'>
-									<h4>
-										<TbBurger aria-hidden='true' /> Food
-									</h4>
+									<h4>Food</h4>
 									<MenuItems
 										menu={menu.food}
 										type='food'

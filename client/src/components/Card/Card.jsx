@@ -34,6 +34,7 @@ function Card({
 	isSelected = false,
 	autoExpandDrinks = false,
 	hasUserSelected = false,
+	tourTarget = false,
 }) {
 	const [expanded, setExpanded] = useState({
 		drinks: defaultExpandedDrinks && hasMenuItems(drinks),
@@ -151,7 +152,8 @@ function Card({
 		return (
 			<MUICard
 				variant='outlined'
-				className='restaurant-card__skeleton-card'>
+				className='restaurant-card__skeleton-card'
+				data-tour={tourTarget ? 'venue-card' : undefined}>
 				<div className='restaurant-card__skeleton-header'>
 					<Skeleton
 						animation='wave'
@@ -278,6 +280,7 @@ function Card({
 	return (
 		<MUICard
 			variant='outlined'
+			data-tour={tourTarget ? 'venue-card' : undefined}
 			sx={{ backgroundColor: '#ffffff', overflow: 'hidden' }}>
 			{/* Header */}
 			<CardHeader

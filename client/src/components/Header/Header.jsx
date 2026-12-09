@@ -8,10 +8,11 @@ import IconButton from '@mui/material/IconButton';
 import ClearIcon from '@mui/icons-material/Clear';
 import './Header.scss';
 
-function SearchField({ className, search, handleSearchInput, onClearSearch, inputRef, inputTabIndex, onKeyDown, showSearchIcon = false }) {
+function SearchField({ className, search, handleSearchInput, onClearSearch, inputRef, inputTabIndex, onKeyDown, showSearchIcon = false, tourTarget }) {
 	return (
 		<Box
 			className={className}
+			data-tour={tourTarget}
 			noValidate
 			autoComplete='off'
 			component='form'
@@ -95,6 +96,7 @@ function Header({ search, handleSearchInput, onClearSearch }) {
 					ref={mobileSearchButton}
 					type='button'
 					className='header-mobile-search-button'
+					data-tour='search-mobile'
 					onClick={() => setIsMobileSearchOpen((isOpen) => !isOpen)}
 					aria-label={isMobileSearchOpen ? 'Hide search' : 'Show search'}
 					aria-controls='mobile-search-panel'
@@ -128,6 +130,7 @@ function Header({ search, handleSearchInput, onClearSearch }) {
 			<div className='header-container__row'>
 				<SearchField
 					className='header-search-form header-search-form--desktop'
+					tourTarget='search'
 					search={search}
 					handleSearchInput={handleSearchInput}
 					onClearSearch={onClearSearch}

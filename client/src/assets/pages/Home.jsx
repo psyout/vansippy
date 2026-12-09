@@ -15,6 +15,7 @@ import PlaceHolder from '../../assets/images/placeholder.jpg';
 import formatHours from '../../components/Aside/FormatHours';
 import { getPrimaryBusinessImage } from '../../utils/getBusinessImage';
 import { distanceKm } from '../../utils/distance';
+import GuidedTour from '../../components/GuidedTour/GuidedTour';
 
 const distanceBetween = ([lng1, lat1], [lng2, lat2]) => {
 	const toRadians = (degrees) => (degrees * Math.PI) / 180;
@@ -55,6 +56,7 @@ function Home() {
 	const [showLogin, setShowLogin] = useState(false);
 	const [mobileView, setMobileView] = useState('list');
 	const [isListAtEnd, setIsListAtEnd] = useState(false);
+	const [isTourActive, setIsTourActive] = useState(false);
 
 	// Reference to map container div
 	const mapContainer = useRef(null);
@@ -301,6 +303,28 @@ function Home() {
 		return () => window.cancelAnimationFrame(frame);
 	}, [mobileView]);
 
+	useEffect(() => {
+		if (isLoadingBusinesses || !geoJson) return undefined;
+		let hasSeenTour = false;
+		try {
+			hasSeenTour = window.localStorage.getItem('vansippy-dashboard-tour-seen') === 'true';
+		} catch (error) {
+			// The tour remains available manually if browser storage is disabled.
+		}
+		if (hasSeenTour) return undefined;
+		const timer = window.setTimeout(() => setIsTourActive(true), 700);
+		return () => window.clearTimeout(timer);
+	}, [geoJson, isLoadingBusinesses]);
+
+	const closeTour = () => {
+		setIsTourActive(false);
+		try {
+			window.localStorage.setItem('vansippy-dashboard-tour-seen', 'true');
+		} catch (error) {
+			// Keep the tour usable when browser storage is disabled.
+		}
+	};
+
 	// Render map markers whenever GeoJSON changes
 	useEffect(() => {
 		if (!geoJson || !mapRef.current) return;
@@ -375,6 +399,7 @@ function Home() {
 
 			<div
 				className={`mobile-view-switch ${mobileView === 'list' && isListAtEnd ? 'mobile-view-switch--hidden' : ''}`}
+				data-tour='view-switch'
 				aria-label='Choose results view'
 				aria-hidden={mobileView === 'list' && isListAtEnd}>
 				<button type='button' tabIndex={mobileView === 'list' && isListAtEnd ? -1 : 0} className={mobileView === 'list' ? 'is-active' : ''} onClick={() => setMobileView('list')} aria-pressed={mobileView === 'list'}>List</button>
@@ -393,10 +418,11 @@ function Home() {
 				error={loadError}
 				onRetry={() => fetchGeoJson()}
 				mobileHidden={mobileView === 'map'}
+				onStartTour={() => setIsTourActive(true)}
 				onEndReachedChange={setIsListAtEnd}
 			/>
 
-			<div className={`desktop-map ${mobileView === 'map' ? 'desktop-map--mobile-visible' : ''}`}>
+			<div className={`desktop-map ${mobileView === 'map' ? 'desktop-map--mobile-visible' : ''}`} data-tour='map'>
 				<Main mapContainer={mapContainer} />
 				{mobileView === 'map' && activeMapFeature && (
 					<div
@@ -427,6 +453,8 @@ function Home() {
 					</div>
 				)}
 			</div>
+
+			<GuidedTour active={isTourActive} onClose={closeTour} />
 
 			{/* Login modal */}
 			{showLogin && (

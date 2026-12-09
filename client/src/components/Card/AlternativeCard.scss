@@ -286,6 +286,22 @@
 		background: #fff;
 		animation: alternativeCardReveal 160ms ease-out;
 
+		.special-menu__section {
+			overflow: visible;
+		}
+		.special-menu__section h4 {
+			margin-inline: -1rem;
+			padding-inline: 1.5rem;
+		}
+		.restaurant-card__menu.special-menu .special-menu__section .menu-items {
+			width: calc(100% + 2rem);
+			margin-inline: -1rem;
+			padding-inline: 0;
+		}
+		.restaurant-card__menu.special-menu .special-menu__section .menu-items__item {
+			padding-inline: 1.5rem;
+		}
+
 		.restaurant-card__menu {
 			font-family: var(--font-card);
 			width: 100%;

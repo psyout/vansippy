@@ -16,6 +16,7 @@ function SortByDropDown({
 	return (
 		<div
 			className='options-dropdown'
+			data-tour='filters'
 			aria-label='Venue filters'>
 			<div className='filter-dropdown'>
 				<label
