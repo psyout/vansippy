@@ -84,11 +84,11 @@ function Header({ search, handleSearchInput, onClearSearch }) {
 		<header className='header-container'>
 			<div className='header-container__topbar'>
 				<div className='header-container__logo'>
-					<h1 className='header-container__logo--title'>
+					<div className='header-container__logo--title'>
 						VanSippy
 						<FaCocktail className='header-cocktail-icon' />
 						<span> | Happy Hour Finder</span>
-					</h1>
+					</div>
 				</div>
 
 				<button

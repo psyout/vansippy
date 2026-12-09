@@ -125,9 +125,14 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 	}
 
 	return (
-		<aside
+		<main
+			aria-labelledby='happy-hours-title'
 			className={`aside ${mobileHidden ? 'aside--mobile-hidden' : ''}`}
 			onScroll={handleListScroll}>
+			<section className='aside__intro' aria-labelledby='happy-hours-title'>
+				<h1 id='happy-hours-title'>Find happy hours in Vancouver</h1>
+				<p>Explore food and drink deals, menus and daily specials at Vancouver bars, pubs and restaurants. Search by venue or neighbourhood, check happy hour times, and switch between the list and map.</p>
+			</section>
 			<SortByDropDown
 				filters={filters}
 				filterByValue={filterBy}
@@ -166,7 +171,7 @@ function Aside({ selectedBusiness, geoJson, search, onClearSearch, businesses, u
 				)}
 			</div>
 			<Footer />
-		</aside>
+		</main>
 	);
 }
 
