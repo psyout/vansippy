@@ -29,7 +29,9 @@ router.get('/', async (req, res, next) => {
 		const ids = monitors.map((monitor) => monitor._id);
 		const audits = ids.length ? await MenuListingAudit.aggregate([
 			{ $match: { monitor: { $in: ids } } },
-			{ $sort: { createdAt: -1 } },
+			// Existing audit rows are reused when the same source snapshot and
+			// listing are checked again, so createdAt doesn't indicate freshness.
+			{ $sort: { lastCheckedAt: -1, createdAt: -1 } },
 			{ $group: { _id: '$monitor', latest: { $first: '$$ROOT' } } },
 		]) : [];
 		const latestByMonitor = new Map(audits.map(({ _id, latest }) => [String(_id), latest]));
@@ -56,8 +58,9 @@ router.get('/', async (req, res, next) => {
 			monitors: monitors.filter((monitor) => monitor.location && !monitor.location.isHidden).map((monitor) => {
 				const latest = latestByMonitor.get(String(monitor._id));
 				const hashChanged = Boolean(latest && monitor.location && latest.listingHash !== hashListing(listingForAudit(monitor.location)));
-				const editedAfterAudit = Boolean(latest && monitor.location?.updatedAt && new Date(monitor.location.updatedAt) > new Date(latest.createdAt));
-				const stale = Boolean(latest && (!monitor.location || monitor.lastError || (hashChanged && (latest.auditVersion >= 2 || editedAfterAudit))));
+				const lastAuditCheck = latest?.lastCheckedAt || latest?.createdAt;
+				const editedAfterAuditCheck = Boolean(latest && monitor.location?.updatedAt && lastAuditCheck && new Date(monitor.location.updatedAt) > new Date(lastAuditCheck));
+				const stale = Boolean(latest && (!monitor.location || monitor.lastError || (hashChanged && (latest.auditVersion >= 2 || editedAfterAuditCheck))));
 				return {
 				id: String(monitor._id),
 				locationId: String(monitor.location?._id || monitor.location),
